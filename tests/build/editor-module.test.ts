@@ -55,6 +55,7 @@ describe('Grenze des Editor-Bausteins', () => {
         'Editor',
         'PLAIN_FORMAT',
         'applyLayout',
+        'caretInCell',
         'cellContext',
         'cleanClipboardHtml',
         'createTable',
@@ -69,6 +70,7 @@ describe('Grenze des Editor-Bausteins', () => {
         'listKindOf',
         'moveToNextCell',
         'parseFragment',
+        'pasteTable',
         'toggleList',
       ].sort(),
     )
