@@ -10,7 +10,7 @@ import type { UpdatesJson } from '../../scripts/update-manifest'
 import { ADDON_ID, ARTIFACTS_DIR, type RunningThunderbird, startThunderbird } from './thunderbird'
 
 const UPDATES_URL =
-  'https://raw.githubusercontent.com/lod911/thunderbird-mail-addin-releases/main/updates.json'
+  'https://github.com/lod911/thunderbird-mail-addin/releases/latest/download/updates.json'
 
 /** Ausgangsversion; das Update von dort muss ohne Zustimmung zu neuen Rechten durchgehen */
 const UPDATE_FROM = process.env.TB_UPDATE_FROM

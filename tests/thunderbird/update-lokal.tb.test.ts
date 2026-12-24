@@ -11,8 +11,8 @@ import { MailClient } from './mail-client'
 import { ADDON_ID, ARTIFACTS_DIR, type RunningThunderbird, startThunderbird } from './thunderbird'
 
 const UPDATES_URL =
-  'https://raw.githubusercontent.com/lod911/thunderbird-mail-addin-releases/main/updates.json'
-const FROM = '2.2.1'
+  'https://github.com/lod911/thunderbird-mail-addin/releases/latest/download/updates.json'
+const FROM = '2.2.2'
 const VERSION = JSON.parse(fs.readFileSync('package.json', 'utf8')).version as string
 
 describe.skipIf(!process.env.TB_UPDATE_LOCAL)(`Update von ${FROM} auf ${VERSION}`, () => {
