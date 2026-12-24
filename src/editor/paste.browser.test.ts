@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import calcHtml from '../../tests/fixtures/clipboard/libreoffice-calc.html?raw'
 import { closeApp, nextFrame, openApp } from '../../tests/support/app'
-import type { PasteMode } from '../core/editor'
+import type { PasteMode } from '../editor-module/editor'
 
 afterEach(closeApp)
 

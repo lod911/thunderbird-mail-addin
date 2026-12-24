@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { type CheckFinding, checkMailHtml, lightOf } from '../../core/content/send-check'
-import { selectionStats } from '../../core/table/calculate'
-import { cellText } from '../../core/table/grid'
+import { selectionStats } from '../../editor-module/table/calculate'
+import { cellText } from '../../editor-module/table/grid'
 import type { App } from '../app'
 import { MenuItem, Popover, tooltipOf } from './controls'
 

@@ -1,4 +1,4 @@
-import { isAtomic, isBlock, isBreak, isText } from '../editing/dom'
+import { isAtomic, isBlock, isBreak, isText } from '../../editor-module/editing/dom'
 
 /**
  * Schreibt HTML lesbar untereinander. Zeilenumbrüche kommen nur dorthin, wo sie nichts

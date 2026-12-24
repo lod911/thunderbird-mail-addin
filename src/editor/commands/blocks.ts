@@ -1,3 +1,4 @@
+import type { Command } from '../../core/commands/registry'
 import {
   CALLOUTS,
   calloutStyles,
@@ -9,14 +10,17 @@ import {
   QUOTE_COLORS,
   RULES,
   type RuleStyle,
-} from '../../core/blocks/blocks'
-import { codeText, highlightCode } from '../../core/blocks/highlight'
-import { CODE_LANGUAGES } from '../../core/blocks/syntax'
-import type { Command } from '../../core/commands/registry'
-import { ensurePlaceholder, firstCaretPoint, isBlank } from '../../core/editing/delete-range'
-import { isBlock, parentOf } from '../../core/editing/dom'
-import type { Edit } from '../../core/editing/edit'
-import type { Editor } from '../../core/editor'
+} from '../../editor-module/blocks/blocks'
+import { codeText, highlightCode } from '../../editor-module/blocks/highlight'
+import { CODE_LANGUAGES } from '../../editor-module/blocks/syntax'
+import {
+  ensurePlaceholder,
+  firstCaretPoint,
+  isBlank,
+} from '../../editor-module/editing/delete-range'
+import { isBlock, parentOf } from '../../editor-module/editing/dom'
+import type { Edit } from '../../editor-module/editing/edit'
+import type { Editor } from '../../editor-module/editor'
 import {
   type Alignment,
   alignBlocks,
@@ -27,14 +31,14 @@ import {
   paragraphStyleOf,
   setLineHeight,
   setParagraphSpacing,
-} from '../../core/format/blocks'
+} from '../../editor-module/format/blocks'
 import {
   itemOf,
   type ListKind,
   listKindOf,
   toggleCheckMark,
   toggleList,
-} from '../../core/format/lists'
+} from '../../editor-module/format/lists'
 import type { App } from '../app'
 
 const STYLE_NAMES: Record<string, { label: string; keywords: string[]; shortcut?: string }> = {

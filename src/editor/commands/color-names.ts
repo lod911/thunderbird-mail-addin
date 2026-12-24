@@ -1,4 +1,4 @@
-import { parseColor, toHex } from '../../core/color'
+import { parseColor, toHex } from '../../editor-module/color'
 
 export interface NamedColor {
   name: string

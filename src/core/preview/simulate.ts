@@ -1,4 +1,4 @@
-import { contrast, parseColor, type Rgb } from '../color'
+import { contrast, parseColor, type Rgb } from '../../editor-module/color'
 import type { Client } from './clients'
 
 export interface Simulation {

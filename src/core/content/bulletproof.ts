@@ -1,5 +1,5 @@
-import { toHex } from '../color'
-import { FONTS, withFallbackFonts } from '../format/styles'
+import { toHex } from '../../editor-module/color'
+import { FONTS, withFallbackFonts } from '../../editor-module/format/styles'
 import type { Settings } from '../settings/settings'
 
 export type TextDefaults = Pick<Settings, 'font' | 'fontSize' | 'paragraphSpacing'>

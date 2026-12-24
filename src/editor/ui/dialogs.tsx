@@ -1,11 +1,16 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { BUTTON_STYLES, type ButtonStyle, createButton, readButton } from '../../core/blocks/blocks'
 import { shortcutsOf } from '../../core/commands/registry'
 import { formatShortcut } from '../../core/commands/shortcut'
 import { formatDateTime } from '../../core/content/reply-header'
-import type { Condition } from '../../core/table/content'
-import { captureLayout } from '../../core/table/layouts'
+import {
+  BUTTON_STYLES,
+  type ButtonStyle,
+  createButton,
+  readButton,
+} from '../../editor-module/blocks/blocks'
+import type { Condition } from '../../editor-module/table/content'
+import { captureLayout } from '../../editor-module/table/layouts'
 import type { App, Dialog } from '../app'
 import { LIGHT_COLORS } from '../commands/color-names'
 import { completeUrl, currentLink, setButton, setLink } from '../commands/insert'

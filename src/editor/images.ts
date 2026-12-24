@@ -1,7 +1,7 @@
 import { formatBytes } from '../core/content/send-check'
-import { insertFragment } from '../core/editing/clipboard'
-import { deleteRange } from '../core/editing/delete-range'
-import { isSamePoint, toRange } from '../core/editing/selection'
+import { insertFragment } from '../editor-module/editing/clipboard'
+import { deleteRange } from '../editor-module/editing/delete-range'
+import { isSamePoint, toRange } from '../editor-module/editing/selection'
 import type { App } from './app'
 import { attachFiles } from './attach-files'
 

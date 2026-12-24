@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { centerLeftOf, centerOf, closeApp, drag, nextFrame, openApp } from '../../tests/support/app'
-import { TableGrid } from '../core/table/grid'
+import { TableGrid } from '../editor-module/table/grid'
 import { selectedImage } from './images'
 import { fillTarget } from './ui/EditorOverlay'
 

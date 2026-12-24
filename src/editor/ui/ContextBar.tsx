@@ -1,9 +1,14 @@
-import { blockKindOf, CALLOUTS, codeLanguageOf, QUOTE_COLORS } from '../../core/blocks/blocks'
-import { CODE_LANGUAGES } from '../../core/blocks/syntax'
-import { CALCULATIONS } from '../../core/table/calculate'
-import type { BorderLine } from '../../core/table/cell-style'
-import { CALCULATION_LABELS, tableProblems } from '../../core/table/content'
-import { NUMBER_FORMATS } from '../../core/table/number-format'
+import {
+  blockKindOf,
+  CALLOUTS,
+  codeLanguageOf,
+  QUOTE_COLORS,
+} from '../../editor-module/blocks/blocks'
+import { CODE_LANGUAGES } from '../../editor-module/blocks/syntax'
+import { CALCULATIONS } from '../../editor-module/table/calculate'
+import type { BorderLine } from '../../editor-module/table/cell-style'
+import { CALCULATION_LABELS, tableProblems } from '../../editor-module/table/content'
+import { NUMBER_FORMATS } from '../../editor-module/table/number-format'
 import type { App } from '../app'
 import { BORDER_PRESETS } from '../commands/tables'
 import { activeCrop } from '../crop'

@@ -1,4 +1,4 @@
-import { replaceElement } from '../core/format/blocks'
+import { replaceElement } from '../editor-module/format/blocks'
 import type { App, Painter } from './app'
 
 const PARAGRAPH = /^(P|H[1-6]|DIV)$/

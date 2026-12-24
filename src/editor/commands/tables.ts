@@ -1,9 +1,9 @@
-import { toHex } from '../../core/color'
 import type { Command } from '../../core/commands/registry'
-import { firstCaretPoint } from '../../core/editing/delete-range'
-import type { Edit } from '../../core/editing/edit'
-import { insertBlock } from '../../core/format/blocks'
-import { type CellContext, selectRange } from '../../core/table/cell-selection'
+import { toHex } from '../../editor-module/color'
+import { firstCaretPoint } from '../../editor-module/editing/delete-range'
+import type { Edit } from '../../editor-module/editing/edit'
+import { insertBlock } from '../../editor-module/format/blocks'
+import { type CellContext, selectRange } from '../../editor-module/table/cell-selection'
 import {
   type BorderPreset,
   fillCells,
@@ -11,7 +11,7 @@ import {
   setBorders,
   setColumnWidths,
   setVerticalAlign,
-} from '../../core/table/cell-style'
+} from '../../editor-module/table/cell-style'
 import {
   addCalculation,
   alignByType,
@@ -26,10 +26,10 @@ import {
   sortTable,
   tableProblems,
   toggleMobileScroll,
-} from '../../core/table/content'
-import { hasHeaderRow, TableGrid } from '../../core/table/grid'
-import { applyLayout, layoutOf, toggleHeaderRow } from '../../core/table/layouts'
-import { canFormat, formatCells, NUMBER_FORMATS } from '../../core/table/number-format'
+} from '../../editor-module/table/content'
+import { hasHeaderRow, TableGrid } from '../../editor-module/table/grid'
+import { applyLayout, layoutOf, toggleHeaderRow } from '../../editor-module/table/layouts'
+import { canFormat, formatCells, NUMBER_FORMATS } from '../../editor-module/table/number-format'
 import {
   caretInCell,
   deleteColumns,
@@ -39,7 +39,7 @@ import {
   insertRows,
   mergeCells,
   splitCell,
-} from '../../core/table/structure'
+} from '../../editor-module/table/structure'
 import type { App } from '../app'
 import { parseColorName } from './color-names'
 

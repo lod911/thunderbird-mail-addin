@@ -13,7 +13,7 @@
     "dev": "vite build --watch --mode development",
     "test": "vitest run --project node",
     "test:browser": "vitest run --project browser",
-    "test:coverage": "vitest run --project browser --coverage.enabled --coverage.provider=istanbul --coverage.include=src/core/** --coverage.reporter=text --coverage.reportsDirectory=artifacts/coverage",
+    "test:coverage": "vitest run --project browser --coverage.enabled --coverage.provider=istanbul --coverage.include=src/core/** --coverage.include=src/editor-module/** --coverage.reporter=text --coverage.reportsDirectory=artifacts/coverage",
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:tb": "npm run build && vitest run --project thunderbird",
     "lint": "biome check . && tsc --noEmit",

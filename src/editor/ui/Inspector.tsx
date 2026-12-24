@@ -1,5 +1,5 @@
-import { toHex } from '../../core/color'
-import { isText } from '../../core/editing/dom'
+import { toHex } from '../../editor-module/color'
+import { isText } from '../../editor-module/editing/dom'
 import type { App } from '../app'
 import { paragraphStyles } from '../commands/blocks'
 import { CommandButton } from './controls'

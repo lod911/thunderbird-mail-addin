@@ -1,14 +1,14 @@
-import type { Edit } from '../core/editing/edit'
-import { toggleCheckMark } from '../core/format/lists'
-import { selectBetween } from '../core/table/cell-selection'
+import type { Edit } from '../editor-module/editing/edit'
+import { toggleCheckMark } from '../editor-module/format/lists'
+import { selectBetween } from '../editor-module/table/cell-selection'
 import {
   measureColumnWidths,
   type Side,
   setColumnWidths,
   setEdge,
   setRowHeight,
-} from '../core/table/cell-style'
-import { DATA_TABLE, TableGrid } from '../core/table/grid'
+} from '../editor-module/table/cell-style'
+import { DATA_TABLE, TableGrid } from '../editor-module/table/grid'
 import type { App } from './app'
 import { insertImages, selectImage } from './images'
 import { applyPainter } from './painter'

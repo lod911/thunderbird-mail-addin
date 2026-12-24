@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks'
-import { parseColor, toHex } from '../../core/color'
+import { parseColor, toHex } from '../../editor-module/color'
 import type { App } from '../app'
 import { LIGHT_COLORS, type NamedColor, STRONG_COLORS } from '../commands/color-names'
 import { CommandButton, Popover } from './controls'

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TABLE_LAYOUTS } from '../../editor-module/table/layouts'
 import { type Command, CommandRegistry } from '../commands/registry'
 import { scoreCommand, searchCommands } from '../commands/search'
 import {
@@ -7,7 +8,6 @@ import {
   withoutSnapshot,
   withSnapshot,
 } from '../content/snapshots'
-import { TABLE_LAYOUTS } from '../table/layouts'
 import {
   DEFAULT_SETTINGS,
   exportSettings,

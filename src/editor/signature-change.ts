@@ -1,5 +1,5 @@
 import { findComposeSignature, replaceSignatureBelow } from '../core/content/compose-signature'
-import type { Editor } from '../core/editor'
+import type { Editor } from '../editor-module/editor'
 import type { App } from './app'
 
 /**

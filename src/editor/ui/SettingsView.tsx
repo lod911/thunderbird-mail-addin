@@ -1,5 +1,4 @@
 import { useRef, useState } from 'preact/hooks'
-import { FONT_SIZES, FONTS } from '../../core/format/styles'
 import {
   exportSettings,
   importSettings,
@@ -7,6 +6,7 @@ import {
   type Settings,
   type WorkMode,
 } from '../../core/settings/settings'
+import { FONT_SIZES, FONTS } from '../../editor-module/format/styles'
 
 /** Ausschnitt aus der Steuerung, den auch die Einstellungsseite liefern kann. */
 export interface SettingsHost {

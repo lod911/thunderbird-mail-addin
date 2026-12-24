@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { EMOJI_GROUPS, type Emoji, searchEmojis } from '../../core/blocks/emojis'
+import { EMOJI_GROUPS, type Emoji, searchEmojis } from '../../editor-module/blocks/emojis'
 import type { App } from '../app'
 
 /** Emoji-Auswahl mit Suche. Enter nimmt den ersten Treffer. */

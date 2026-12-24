@@ -1,7 +1,7 @@
-import { EditingArea, type Transaction } from '../../src/core/editing/editing-area'
-import type { Point, SelectionState } from '../../src/core/editing/selection'
-import { readSelection, writeSelection } from '../../src/core/editing/selection'
-import { Editor, type EditorOptions } from '../../src/core/editor'
+import { EditingArea, type Transaction } from '../../src/editor-module/editing/editing-area'
+import type { Point, SelectionState } from '../../src/editor-module/editing/selection'
+import { readSelection, writeSelection } from '../../src/editor-module/editing/selection'
+import { Editor, type EditorOptions } from '../../src/editor-module/editor'
 
 export interface TestArea {
   area: EditingArea

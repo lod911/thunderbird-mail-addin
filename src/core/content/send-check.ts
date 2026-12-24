@@ -1,4 +1,4 @@
-import { withFallbackFonts } from '../format/styles'
+import { withFallbackFonts } from '../../editor-module/format/styles'
 import type { SendCheckMode } from '../settings/settings'
 
 export type Severity = 'error' | 'warning'

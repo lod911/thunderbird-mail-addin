@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, parseColor, type Rgb } from '../color'
+import { contrast, parseColor, type Rgb } from '../../editor-module/color'
 import { CLIENTS, clientById } from './clients'
 import { invertLightness, simulateClient } from './simulate'
 

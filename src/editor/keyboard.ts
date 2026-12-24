@@ -1,7 +1,7 @@
 import { shortcutFromKey } from '../core/commands/shortcut'
-import { insertPlainText } from '../core/editing/insert'
-import { handleCellKey, moveToNextCell } from '../core/table/cell-selection'
-import { cellText } from '../core/table/grid'
+import { insertPlainText } from '../editor-module/editing/insert'
+import { handleCellKey, moveToNextCell } from '../editor-module/table/cell-selection'
+import { cellText } from '../editor-module/table/grid'
 import type { App } from './app'
 
 /** Tab im Fliesstext: ein breites Leerzeichen, weil Tabulatoren in Mails verschwinden */

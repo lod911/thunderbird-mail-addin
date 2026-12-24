@@ -1,5 +1,5 @@
-import { CALLOUTS, createRule, RULES } from '../../core/blocks/blocks'
-import { FONT_SIZES, FONTS } from '../../core/format/styles'
+import { CALLOUTS, createRule, RULES } from '../../editor-module/blocks/blocks'
+import { FONT_SIZES, FONTS } from '../../editor-module/format/styles'
 import type { App } from '../app'
 import { alignmentOf, currentParagraphStyle, paragraphStyles } from '../commands/blocks'
 import { ColorButton } from './ColorPicker'

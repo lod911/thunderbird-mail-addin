@@ -1,8 +1,8 @@
-import { toHex } from '../../core/color'
 import type { Command } from '../../core/commands/registry'
-import type { InlineFormat } from '../../core/format/inline-format'
-import { PLAIN_FORMAT } from '../../core/format/inline-format'
-import { FONT_SIZES, FONTS } from '../../core/format/styles'
+import { toHex } from '../../editor-module/color'
+import type { InlineFormat } from '../../editor-module/format/inline-format'
+import { PLAIN_FORMAT } from '../../editor-module/format/inline-format'
+import { FONT_SIZES, FONTS } from '../../editor-module/format/styles'
 import type { App } from '../app'
 import { parseColorName } from './color-names'
 

@@ -1,9 +1,14 @@
 import { useState } from 'preact/hooks'
-import type { Edit } from '../../core/editing/edit'
-import { type CellContext, selectRange } from '../../core/table/cell-selection'
-import { fillRange, isSortedAscending } from '../../core/table/content'
-import { type CellRange, hasHeaderRow, TableGrid } from '../../core/table/grid'
-import { canMoveColumns, canMoveRows, moveColumns, moveRows } from '../../core/table/structure'
+import type { Edit } from '../../editor-module/editing/edit'
+import { type CellContext, selectRange } from '../../editor-module/table/cell-selection'
+import { fillRange, isSortedAscending } from '../../editor-module/table/content'
+import { type CellRange, hasHeaderRow, TableGrid } from '../../editor-module/table/grid'
+import {
+  canMoveColumns,
+  canMoveRows,
+  moveColumns,
+  moveRows,
+} from '../../editor-module/table/structure'
 import type { App } from '../app'
 import { toggleSort } from '../commands/tables'
 import { activeCrop } from '../crop'

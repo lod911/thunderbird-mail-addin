@@ -1,6 +1,6 @@
-import { FONTS } from '../format/styles'
-import type { BorderLine } from '../table/cell-style'
-import type { TableLayout } from '../table/layouts'
+import { FONTS } from '../../editor-module/format/styles'
+import type { BorderLine } from '../../editor-module/table/cell-style'
+import type { TableLayout } from '../../editor-module/table/layouts'
 
 export const SETTINGS_VERSION = 1
 

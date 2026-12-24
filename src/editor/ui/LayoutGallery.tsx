@@ -1,5 +1,5 @@
-import { lineToCss } from '../../core/table/cell-style'
-import { layoutOf, type TableLayout } from '../../core/table/layouts'
+import { lineToCss } from '../../editor-module/table/cell-style'
+import { layoutOf, type TableLayout } from '../../editor-module/table/layouts'
 import type { App } from '../app'
 import { MenuItem } from './controls'
 import { Icon } from './Icon'
