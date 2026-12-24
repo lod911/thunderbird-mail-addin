@@ -1,0 +1,106 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "2.2.2",
+  "default_locale": "de",
+  "author": "Li.O.",
+  "homepage_url": "https://github.com/lod911/thunderbird-mail-addin",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mail-addin@lod911",
+      "strict_min_version": "153.0",
+      "update_url": "https://github.com/lod911/thunderbird-mail-addin/releases/latest/download/updates.json"
+    }
+  },
+  "icons": {
+    "32": "assets/icon.svg",
+    "64": "assets/icon.svg"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "permissions": [
+    "menus",
+    "compose",
+    "compose.send",
+    "compose.save",
+    "addressBooks",
+    "storage",
+    "messagesRead",
+    "accountsRead",
+    "accountsIdentities"
+  ],
+  "optional_permissions": ["clipboardRead"],
+  "experiment_apis": {
+    "composeVisibility": {
+      "schema": "experiment/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "experiment/compose-visibility.js",
+        "events": ["startup"],
+        "paths": [["composeVisibility"]]
+      }
+    },
+    "mainWindow": {
+      "schema": "experiment/main-window.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "experiment/main-window.js",
+        "events": ["startup"],
+        "paths": [["mainWindow"]]
+      }
+    },
+    "attachmentViewer": {
+      "schema": "experiment/attachment-viewer.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "experiment/attachment-viewer.js",
+        "paths": [["attachmentViewer"]]
+      }
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com/repos/lod911/thunderbird-mail-addin/"
+  },
+  "action": {
+    "default_label": "__MSG_newLabel__",
+    "default_title": "__MSG_newTitle__",
+    "default_icon": "assets/icon.svg"
+  },
+  "compose_action": {
+    "default_title": "__MSG_openEditorTitle__",
+    "default_icon": "assets/icon.svg"
+  },
+  "message_display_action": {
+    "type": "menu",
+    "default_label": "__MSG_respondLabel__",
+    "default_title": "__MSG_respondTitle__",
+    "default_icon": "assets/icon.svg"
+  },
+  "commands": {
+    "ed-new": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "__MSG_newInEditor__"
+    },
+    "ed-reply": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "__MSG_replyInEditor__"
+    },
+    "ed-replyAll": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "__MSG_replyAllInEditor__"
+    },
+    "ed-forward": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "__MSG_forwardInEditor__"
+    },
+    "_execute_compose_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E"
+      },
+      "description": "__MSG_openEditorCommand__"
+    }
+  }
+}

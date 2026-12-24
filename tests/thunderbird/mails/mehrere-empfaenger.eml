@@ -1,0 +1,15 @@
+From: Anna Beispiel <anna.beispiel@example.com>
+To: Ben Muster <ben.muster@example.com>, "Muster, Carla" <carla@example.com>
+Cc: beat@example.com
+Subject: Sitzung im Januar
+Date: Tue, 15 Dec 2026 10:00:00 +0100
+Message-ID: <mehrere-empfaenger@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<html><head></head><body>
+<p>Hallo zusammen</p>
+<p>Passt euch der 12. Januar?</p>
+<p>Gruss<br>Anna</p>
+</body></html>

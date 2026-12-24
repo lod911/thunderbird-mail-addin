@@ -1,0 +1,15 @@
+[
+  {
+    "namespace": "mainWindow",
+    "description": "Antwortknöpfe im Lesefenster; Originalknöpfe auf Wunsch ausblenden",
+    "functions": [
+      {
+        "name": "setOriginalButtonsHidden",
+        "type": "function",
+        "async": true,
+        "description": "Blendet Thunderbirds Knöpfe zum Verfassen aus; gilt auch nach einem Neustart.",
+        "parameters": [{ "name": "isHidden", "type": "boolean" }]
+      }
+    ]
+  }
+]

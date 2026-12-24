@@ -1,0 +1,45 @@
+[
+  {
+    "namespace": "attachmentViewer",
+    "description": "Anhänge aus dem Editor öffnen, speichern und drucken",
+    "functions": [
+      {
+        "name": "open",
+        "type": "function",
+        "async": true,
+        "description": "Öffnet eine Kopie des Anhangs im Standardprogramm. Programme und Skripte werden nicht geöffnet.",
+        "parameters": [
+          {
+            "name": "file",
+            "type": "object",
+            "isInstanceOf": "File",
+            "additionalProperties": { "type": "any" }
+          },
+          { "name": "name", "type": "string" }
+        ]
+      },
+      {
+        "name": "save",
+        "type": "function",
+        "async": true,
+        "description": "Speichert eine Kopie des Anhangs an einem Ort nach Wahl. Liefert false, wenn der User abbricht.",
+        "parameters": [
+          {
+            "name": "file",
+            "type": "object",
+            "isInstanceOf": "File",
+            "additionalProperties": { "type": "any" }
+          },
+          { "name": "name", "type": "string" }
+        ]
+      },
+      {
+        "name": "print",
+        "type": "function",
+        "async": true,
+        "description": "Zeigt die Druckvorschau von Thunderbird für einen Rahmen in der aufrufenden Seite.",
+        "parameters": [{ "name": "frameName", "type": "string" }]
+      }
+    ]
+  }
+]

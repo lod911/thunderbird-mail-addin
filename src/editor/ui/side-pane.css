@@ -1,0 +1,244 @@
+/* Vorschaubereich rechts: Der Mail bleiben mindestens 320 Pixel (MIN_MAIL_WIDTH) */
+.workspace:has(.side-pane) > .document {
+  min-width: 320px;
+}
+
+.side-pane {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  width: var(--pane-width);
+  min-width: 240px;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+
+/* Zu schmal für beides nebeneinander: Der Bereich liegt über der Mail, ein Streifen bleibt frei */
+@media (max-width: 620px) {
+  .workspace {
+    position: relative;
+  }
+
+  .workspace:has(.side-pane) > .document {
+    min-width: 0;
+  }
+
+  .side-pane {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 10;
+    width: min(var(--pane-width), calc(100% - 40px));
+    box-shadow: var(--shadow);
+  }
+}
+
+.pane-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  z-index: 2;
+  width: 8px;
+  touch-action: none;
+  cursor: col-resize;
+}
+
+.pane-divider:hover,
+.pane-divider:focus-visible {
+  outline: none;
+  background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+}
+
+.pane-header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 6px 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pane-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-detail {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.pane-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.preview-note {
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.preview-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview-info {
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Karomuster zeigt durchsichtige Stellen */
+.preview-image {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--surface-hover);
+}
+
+.preview-image img {
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  object-fit: contain;
+  background: repeating-conic-gradient(#d0d7de 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;
+}
+
+.preview-image.full img {
+  flex: none;
+  max-width: none;
+  max-height: none;
+}
+
+/* Farben anpassen: Bild oben, so gross wie möglich, Regler darunter */
+.compare-stage {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 80px;
+  overflow: hidden;
+  container-type: size;
+  background: var(--surface-hover);
+}
+
+.compare {
+  position: relative;
+  display: flex;
+}
+
+/* Rand für den Griff am Ende der Linie */
+.compare canvas {
+  max-width: calc(100cqw - 56px);
+  max-height: calc(100cqh - 56px);
+  background: repeating-conic-gradient(#d0d7de 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;
+}
+
+/* Die Fläche zum Greifen ist breiter als die sichtbare Linie */
+.compare-line {
+  position: absolute;
+  display: flex;
+  touch-action: none;
+  outline: none;
+}
+
+.compare.vertical .compare-line {
+  top: 0;
+  bottom: -22px;
+  left: calc(var(--position) - 8px);
+  flex-direction: column;
+  align-items: center;
+  width: 16px;
+  cursor: ew-resize;
+}
+
+.compare.horizontal .compare-line {
+  top: calc(var(--position) - 8px);
+  right: -22px;
+  left: 0;
+  align-items: center;
+  height: 16px;
+  cursor: ns-resize;
+}
+
+/* Weiss mit dunklem Rand: auf hellen und dunklen Bildern zu sehen */
+.compare-line::before {
+  flex: 1;
+  content: "";
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(31 35 40 / 60%);
+}
+
+.compare.vertical .compare-line::before {
+  width: 2px;
+}
+
+.compare.horizontal .compare-line::before {
+  height: 2px;
+}
+
+.compare-grip {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(31 35 40 / 60%);
+}
+
+.compare-line:focus-visible .compare-grip {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.adjust-panel {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.adjust-panel .slider {
+  display: grid;
+  grid-template-columns: 80px minmax(60px, 1fr) 36px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.adjust-panel output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.adjust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.adjust-actions .tool:first-child {
+  margin-right: auto;
+}

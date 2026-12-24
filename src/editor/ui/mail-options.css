@@ -1,0 +1,38 @@
+.mail-options > .tool {
+  height: 26px;
+  padding: 0 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mail-options > .popover {
+  right: 0;
+  left: auto;
+}
+
+.mail-options hr {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+  border: 0;
+}
+
+.mail-option {
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+
+.mail-option-mark {
+  display: flex;
+  flex: none;
+  width: 18px;
+}
+
+.mail-options .menu-item:focus {
+  background: var(--accent-soft);
+  outline: none;
+}

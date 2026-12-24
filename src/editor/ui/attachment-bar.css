@@ -1,0 +1,128 @@
+.attach-button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.attach-button:hover {
+  background: var(--surface-hover);
+}
+
+.attachments-label {
+  line-height: 24px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Höchstens zwei Zeilen: Der Text soll auch mit vielen Anhängen Platz haben */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  max-height: 51px;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.attachment {
+  box-sizing: border-box;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 280px;
+  height: 24px;
+  padding-left: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.attachment.failed {
+  color: var(--danger);
+  border-color: var(--danger);
+  border-style: dashed;
+}
+
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-detail {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.attachment.failed .attachment-detail {
+  color: inherit;
+}
+
+.attachment button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 22px;
+  padding: 0 3px;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+}
+
+.attachment button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+/* Name und Grösse: sieht aus wie bisher, ist aber der Eintrag, den man öffnet */
+.attachment .attachment-open {
+  flex: 0 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px;
+  margin-left: -2px;
+  color: inherit;
+  cursor: default;
+  font: inherit;
+}
+
+.attachment .attachment-open:hover {
+  color: inherit;
+}
+
+/* Liegt über dem Kopfbereich, damit beim Ziehen nichts verrutscht */
+.attachment-drop {
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  pointer-events: none;
+  background: var(--surface);
+  border: 2px dashed var(--accent);
+  border-radius: 6px;
+}
+
+.attachment-drop.over {
+  background: var(--accent-soft);
+  border-style: solid;
+}
+
+/* Im abgeschotteten Rahmen der Brille bekäme der Editor eine abgelegte Datei nicht mit. Beim
+   Ziehen gilt :hover nicht, darum trifft sie dort den Editor statt den Rahmen. */
+.editor:has(.mail-header) .screen-host:not(:hover) .screen {
+  pointer-events: none;
+}

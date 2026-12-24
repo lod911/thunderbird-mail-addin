@@ -1,0 +1,67 @@
+.recipient-suggest {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.recipient-suggest input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.recipient-suggest .suggestions {
+  /* Ort und Höhe setzt placeList */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(280px, calc(100vw - 16px));
+  max-width: min(520px, calc(100vw - 16px));
+  padding: 4px;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+
+.recipient-suggest .suggestion {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+  white-space: nowrap;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.recipient-suggest .suggestion.active {
+  background: var(--accent-soft);
+}
+
+.recipient-suggest .name,
+.recipient-suggest .email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recipient-suggest .email {
+  color: var(--text-muted);
+}
+
+.recipient-suggest .list-tag {
+  flex: none;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.recipient-suggest mark {
+  font-weight: 600;
+  color: inherit;
+  background: none;
+}

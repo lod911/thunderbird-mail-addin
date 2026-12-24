@@ -1,0 +1,177 @@
+.pdf {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pdf-gap {
+  width: 6px;
+}
+
+.pdf-number {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-number input {
+  box-sizing: border-box;
+  width: 3.2em;
+  padding: 2px 4px;
+  font: inherit;
+  text-align: right;
+}
+
+.pdf-zoom {
+  max-width: 9em;
+  font: inherit;
+}
+
+.pdf-search input {
+  flex: 1;
+  min-width: 80px;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.pdf-password input {
+  display: block;
+  width: 16em;
+  max-width: 100%;
+  margin: 12px auto;
+  font: inherit;
+}
+
+/* Abstände wie GAP in PdfPreview.tsx */
+.pdf-pages {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  outline: none;
+  background: var(--surface-hover);
+}
+
+.pdf-pages:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Papier ist auch im dunklen Modus weiss */
+.pdf-page {
+  position: relative;
+  flex: none;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgb(31 35 40 / 30%);
+
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.pdf-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Unsichtbarer Text über dem Bild, zum Markieren und Kopieren (nach pdf_viewer.css von pdf.js) */
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.pdf-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-page.on-link,
+.pdf-page.on-link .pdf-text :is(span, br) {
+  cursor: pointer;
+}
+
+.pdf-text > :not(.markedContent, .pdf-text-end),
+.pdf-text .markedContent span:not(.markedContent) {
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+}
+
+.pdf-text .markedContent {
+  display: contents;
+}
+
+.pdf-text[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.pdf-text[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.pdf-text[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.pdf-text ::selection {
+  color: transparent;
+  background: color-mix(in srgb, AccentColor, transparent 60%);
+}
+
+.pdf-text br::selection {
+  background: transparent;
+}
+
+.pdf-text-end {
+  position: absolute;
+  inset: 100% 0 0;
+  user-select: none;
+}
+
+.selecting .pdf-text-end {
+  top: 0;
+}
+
+::highlight(pdf-match) {
+  color: transparent;
+  background: rgb(255 200 0 / 45%);
+}
+
+::highlight(pdf-current) {
+  color: transparent;
+  background: rgb(255 110 0 / 60%);
+}
+
+.pdf-print-frame {
+  position: fixed;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  border: 0;
+}

@@ -1,0 +1,20 @@
+From: Beispiel-Newsletter <newsletter@example.com>
+To: Ben Muster <ben.muster@example.com>
+Subject: Newsletter Dezember
+Date: Tue, 15 Dec 2026 07:30:00 +0100
+Message-ID: <newsletter-dezember@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<html><head>
+<meta name="viewport" content="width=device-width">
+<style type="text/css">p { color: rgb(255, 0, 0); } table { font-family: serif; }</style>
+</head><body>
+<!--[if mso]><table><tr><td><![endif]-->
+<table width="600" cellpadding="0" cellspacing="0"><tr><td>
+<p>Neuigkeiten aus dem Beispielverein</p>
+<p>Die Versammlung findet im Januar statt.</p>
+</td></tr></table>
+<!--[if mso]></td></tr></table><![endif]-->
+</body></html>

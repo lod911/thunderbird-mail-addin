@@ -1,0 +1,78 @@
+[
+  {
+    "namespace": "composeVisibility",
+    "description": "Verfassen-Fenster verstecken und zeigen",
+    "functions": [
+      {
+        "name": "setEditorOnly",
+        "type": "function",
+        "async": true,
+        "description": "Ob neue Verfassen-Fenster versteckt aufgehen; gilt auch nach einem Neustart.",
+        "parameters": [{ "name": "isEditorOnly", "type": "boolean" }]
+      },
+      {
+        "name": "showNext",
+        "type": "function",
+        "async": true,
+        "description": "Das nächste Verfassen-Fenster erscheint auf jeden Fall.",
+        "parameters": []
+      },
+      {
+        "name": "cancelShowNext",
+        "type": "function",
+        "async": true,
+        "description": "Nimmt showNext zurück, falls kein Fenster aufging.",
+        "parameters": []
+      },
+      {
+        "name": "isHidden",
+        "type": "function",
+        "async": true,
+        "description": "Hat das Add-in dieses Fenster versteckt und noch nicht wieder gezeigt?",
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "isVisible",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "show",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "closeAsking",
+        "type": "function",
+        "async": true,
+        "description": "Schliesst ein verstecktes Fenster; bei Änderungen fragt Thunderbird.",
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "discard",
+        "type": "function",
+        "async": true,
+        "description": "Schliesst ein Fenster ohne Frage und ohne automatischen Entwurf.",
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "quitAfterClose",
+        "type": "function",
+        "async": true,
+        "description": "Beendet Thunderbird, sobald das aufrufende Fenster zu ist.",
+        "parameters": []
+      }
+    ],
+    "events": [
+      {
+        "name": "onCloseRequested",
+        "type": "function",
+        "description": "Der User schliesst das aufrufende Fenster oder beendet Thunderbird, während das Verfassen-Fenster versteckt ist. Beides unterbleibt vorerst.",
+        "parameters": [{ "name": "isQuitting", "type": "boolean" }],
+        "extraParameters": [{ "name": "tabId", "type": "integer" }]
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- DEV-Symbol für das Thunderbird-Entwicklungsprofil (eigene Zeichnung, kein Mozilla-Logo) -->
+  <title>Thunderbird DEV</title>
+  <defs>
+    <clipPath id="tile">
+      <rect x="8" y="8" width="240" height="240" rx="48"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="8" y="8" width="240" height="240" fill="#1f3a5f"/>
+    <rect x="36" y="40" width="184" height="120" rx="14" fill="#ffffff"/>
+    <path d="M42 50 L128 114 L214 50" fill="none" stroke="#1f3a5f" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="8" y="172" width="240" height="76" fill="#ff7a00"/>
+  </g>
+  <text x="128" y="231" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="62" fill="#ffffff">DEV</text>
+</svg>

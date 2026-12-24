@@ -1,0 +1,70 @@
+[
+  {
+    "version": "2.2.2",
+    "date": "2026-12-24",
+    "changes": [
+      "Die Einstellungen haben neu die Lasche «Über»: Version, Urhebervermerk und Lizenz. Linus-Mail ist freie Software unter der GNU General Public License, Version 3 oder später.",
+      "Updates und der Change-Log kommen neu aus dem Hauptrepository auf GitHub. Diese Version braucht es, damit spätere Updates ankommen."
+    ]
+  },
+  {
+    "version": "2.2.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Die Einstellungen haben drei Laschen: «Allgemein», «Change-Log» und «3rd-Party Libraries».",
+      "Der Change-Log nennt alle Neuerungen bis zur installierten Version. Steht eine neuere Version bereit, zeigt er sie samt ihren Anpassungen zuoberst.",
+      "Das Add-in heisst neu «Linus-Editor». Das Schreibfenster von Thunderbird heisst überall «Thunderbird-Fenster».",
+      "Während des Sendens heisst der Knopf «Abbrechen» neu «In Thunderbird zeigen», denn er hält das Senden nicht auf."
+    ]
+  },
+  {
+    "version": "2.1.1",
+    "date": "2026-12-23",
+    "changes": [
+      "Ein Klick auf einen Anhang zeigt rechts neben der Mail eine Vorschau: Bilder, PDF, Text, CSV, gespeicherte Mails, ZIP, Termine und Kontakte. Ein Doppelklick öffnet den Anhang im Programm von Windows.",
+      "Eigener PDF-Betrachter mit Zoom, Suche, Drehen, Drucken und Speichern. Links öffnen sich mit Ctrl+Klick.",
+      "Helligkeit, Kontrast und Sättigung eines Bilds lassen sich mit einer verschiebbaren Linie mit dem Original vergleichen.",
+      "Im Lesefenster stehen drei Knöpfe mit farbigem Symbol: «Antworten», «Allen antworten» und «Weiterleiten». «Ed-Neu» heisst «Neue Mail».",
+      "Thunderbirds eigene Knöpfe bleiben stehen und verschwinden nur auf Wunsch."
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Mails ganz im Editor schreiben und senden, mit Absender, Empfängern, Betreff, Anhängen, Priorität und Lesebestätigung.",
+      "Neue Mails, Antworten, Weiterleitungen, Entwürfe und Mail-Links öffnen sich direkt im Editor. Die bisherige Arbeitsweise lässt sich in den Einstellungen wählen.",
+      "Vorschläge aus Adressbüchern und Verteilerlisten beim Eintippen der Empfänger.",
+      "Entwürfe speichern und «Später senden» aus dem Editor.",
+      "Bilder zuschneiden, drehen, spiegeln und in den Farben anpassen."
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Neuer Befehl «Alle Formatierungen löschen» in der Befehlspalette.",
+      "Trennlinien lösen beim Übernehmen keine Meldung mehr aus.",
+      "Beim Ausschalten einer Liste bleiben mehrere Absätze je Punkt getrennt.",
+      "Die Version steht in den Einstellungen."
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "date": "2026-12-19",
+    "changes": [
+      "Tabellen aus Calc, Excel und Webseiten lassen sich überall im Text einfügen.",
+      "Antworten und Weiterleiten im Hauptfenster öffnen direkt den Editor.",
+      "Einfügen mit oder ohne Formatierung oder als Tabelle über die Befehlspalette, ebenso die Signatur.",
+      "Rechnen in der aktuellen Zelle, Zahlenformate und eine einfachere Farbauswahl."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Erste vollständige Version: Editor mit Tabellen wie in Excel, Layouts, Blöcken, Bildern und Buttons.",
+      "Empfänger-Brille, Prüfung beim Senden, Signatur-Editor, Befehlspalette, HTML-Ansicht und Einstellungen."
+    ]
+  }
+]

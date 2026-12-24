@@ -1,0 +1,47 @@
+From: Anna Beispiel <anna.beispiel@example.com>
+To: Ben Muster <ben.muster@example.com>
+Subject: Unterlagen Beispiel
+Date: Tue, 15 Dec 2026 11:00:00 +0100
+Message-ID: <mit-anhaengen@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="aussen"
+
+--aussen
+Content-Type: multipart/related; boundary="innen"
+
+--innen
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<html><head></head><body>
+<p>Hallo Ben</p>
+<p>Hier das Logo: <img src="cid:logo@example.com" alt="Logo" width="16" height="16"></p>
+<p>Gruss<br>Anna</p>
+</body></html>
+
+--innen
+Content-Type: image/png; name="logo.png"
+Content-Transfer-Encoding: base64
+Content-ID: <logo@example.com>
+Content-Disposition: inline; filename="logo.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9
+HQAAAABJRU5ErkJggg==
+
+--innen--
+
+--aussen
+Content-Type: application/pdf; name="offerte.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="offerte.pdf"
+
+JVBERi1CZWlzcGllbA0KT2ZmZXJ0ZSBCZWlzcGllbAA=
+
+--aussen
+Content-Type: application/octet-stream; name="intern.bin"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="intern.bin"
+
+AAECAwQFBgcICQ==
+
+--aussen--

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Thunderbird DEV
+Comment=Thunderbird mit Entwicklungsprofil mail-addin-dev
+Exec=thunderbird -P mail-addin-dev --no-remote
+Icon=thunderbird-mail-addin-dev
+Terminal=false
+Categories=Network;Email;

@@ -1,0 +1,106 @@
+{
+  "extensionName": {
+    "message": "Linus-Editor",
+    "description": "Name des Add-ins in der Add-on-Verwaltung"
+  },
+  "extensionDescription": {
+    "message": "Mails sauber gestalten und Tabellen bauen wie in Excel – kommt bei allen Empfängern gut an.",
+    "description": "Kurzbeschreibung in der Add-on-Verwaltung"
+  },
+  "openEditorTitle": {
+    "message": "Im Editor bearbeiten",
+    "description": "Knopf in der Werkzeugleiste des Verfassen-Fensters"
+  },
+  "openEditorCommand": {
+    "message": "Editor öffnen",
+    "description": "Tastenkürzel in der Add-on-Verwaltung"
+  },
+  "openEditorMenu": {
+    "message": "Im Editor bearbeiten",
+    "description": "Rechtsklick-Menü im Mailtext des Verfassen-Fensters"
+  },
+  "composeShown": {
+    "message": "Der Linus-Editor ist geschlossen. Deine Mail geht hier weiter.",
+    "description": "Hinweis im Verfassen-Fenster, das bisher versteckt war"
+  },
+  "editorMissing": {
+    "message": "Der Linus-Editor hat sich nicht geöffnet. Du kannst deine Mail hier schreiben.",
+    "description": "Hinweis im Verfassen-Fenster, wenn der Editor nicht kam"
+  },
+  "respondLabel": {
+    "message": "Antworten",
+    "description": "Nur ohne Experiment: ein Knopf neben «Antworten», klappt die drei Einträge auf"
+  },
+  "respondTitle": {
+    "message": "Antworten oder weiterleiten und direkt den Editor öffnen",
+    "description": "Tooltip des Knopfs neben «Antworten»"
+  },
+  "replyInEditor": {
+    "message": "Antworten",
+    "description": "Antworten und direkt den Editor öffnen"
+  },
+  "replyAllInEditor": {
+    "message": "Allen antworten",
+    "description": "Allen antworten und direkt den Editor öffnen"
+  },
+  "forwardInEditor": {
+    "message": "Weiterleiten",
+    "description": "Weiterleiten und direkt den Editor öffnen"
+  },
+  "replyTitle": {
+    "message": "Im Linus-Editor antworten",
+    "description": "Hinweis beim Zeigen auf «Antworten»"
+  },
+  "replyAllTitle": {
+    "message": "Im Linus-Editor allen antworten",
+    "description": "Hinweis beim Zeigen auf «Allen antworten»"
+  },
+  "forwardTitle": {
+    "message": "Im Linus-Editor weiterleiten",
+    "description": "Hinweis beim Zeigen auf «Weiterleiten»"
+  },
+  "newLabel": {
+    "message": "Neue Mail",
+    "description": "Knopf in der Symbolleiste des Hauptfensters"
+  },
+  "newTitle": {
+    "message": "Neue Nachricht im Linus-Editor schreiben",
+    "description": "Hinweis beim Zeigen auf «Neue Mail»"
+  },
+  "newInEditor": {
+    "message": "Neue Mail",
+    "description": "Tastenkürzel in der Add-on-Verwaltung"
+  },
+  "writeInThunderbird": {
+    "message": "Im Thunderbird-Fenster schreiben",
+    "description": "Untermenü unter «Extras»"
+  },
+  "newInThunderbird": {
+    "message": "Neue Nachricht",
+    "description": "Eintrag unter «Extras»"
+  },
+  "replyInThunderbird": {
+    "message": "Antworten",
+    "description": "Eintrag unter «Extras»"
+  },
+  "replyAllInThunderbird": {
+    "message": "Allen antworten",
+    "description": "Eintrag unter «Extras»"
+  },
+  "forwardInThunderbird": {
+    "message": "Weiterleiten",
+    "description": "Eintrag unter «Extras»"
+  },
+  "editorWindowTitle": {
+    "message": "Linus-Editor",
+    "description": "Titel des Editor-Fensters"
+  },
+  "plainTextNotSupported": {
+    "message": "Diese Mail ist im Format «Nur Text». Der Editor bearbeitet nur HTML-Mails.",
+    "description": "Hinweis im Editor bei Nur-Text-Mails"
+  },
+  "loadFailed": {
+    "message": "Der Mailtext konnte nicht geladen werden. Schliesse den Editor und versuche es erneut.",
+    "description": "Hinweis im Editor, wenn das Laden fehlschlägt"
+  }
+}

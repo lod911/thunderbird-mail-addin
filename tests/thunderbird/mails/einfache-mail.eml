@@ -1,0 +1,15 @@
+From: Anna Beispiel <anna.beispiel@example.com>
+To: Ben Muster <ben.muster@example.com>
+Subject: Projekt Beispiel
+Date: Mon, 14 Dec 2026 09:00:00 +0100
+Message-ID: <einfache-mail@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<html><head></head><body>
+<p>Hallo Ben</p>
+<p>Hier die Zahlen für das Projekt:</p>
+<table border="1"><tr><th>Posten</th><th>Betrag</th></tr><tr><td>Material</td><td>120.00</td></tr></table>
+<p>Gruss<br>Anna</p>
+</body></html>
