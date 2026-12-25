@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.2.3",
+    "date": "2026-12-25",
+    "changes": [
+      "Neuer Befehl «Zeit finden: Termine vorschlagen …» in der Befehlspalette, im Menü «Einfügen» und im Rechtsklick-Menü: Er öffnet im Add-in Linus-Kalender den Bereich «Zeit finden». Die gewählten Zeiten kommen als Tabelle an die Schreibmarke der offenen Mail. Braucht Linus-Kalender ab Version 1.1.",
+      "Rechtsklick auf eine Mail: «Linus-Editor» steht zuoberst im Menü, zusammen mit «Linus-Kalender», wenn dieses Add-in installiert ist.",
+      "Die Einstellungen des Linus-Editors lassen sich auch in den Einstellungen von Linus-Kalender ändern.",
+      "Das Symbol des Add-ins ist neu in derselben feinen Strichstärke gezeichnet wie jenes von Linus-Kalender."
+    ]
+  },
+  {
     "version": "2.2.2",
     "date": "2026-12-24",
     "changes": [
