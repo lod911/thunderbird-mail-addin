@@ -3,6 +3,7 @@ import { type Command, shortcutsOf } from '../../core/commands/registry'
 import { searchCommands } from '../../core/commands/search'
 import { formatShortcut } from '../../core/commands/shortcut'
 import type { App } from '../app'
+import { useDraggable } from './drag-dialog'
 import { Icon } from './Icon'
 
 const MAX_RESULTS = 60
@@ -39,6 +40,8 @@ export function Palette({ app }: { app: App }) {
   const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const paletteRef = useRef<HTMLDivElement>(null)
+  useDraggable(paletteRef)
   const entries = paletteEntries(app, query)
   const { recentCommands } = app.settings
 
@@ -63,11 +66,14 @@ export function Palette({ app }: { app: App }) {
     // biome-ignore lint/a11y/noStaticElementInteractions: Klick auf den Hintergrund schliesst, Escape auch
     <div class="palette-backdrop" onMouseDown={close}>
       <div
+        ref={paletteRef}
         class="palette"
         role="dialog"
         aria-label="Befehlspalette"
         onMouseDown={(event) => event.stopPropagation()}
       >
+        {/* Der Griff zum Verschieben; das Suchfeld behält den Fokus */}
+        <div class="grip" data-grip aria-hidden="true" />
         <input
           ref={inputRef}
           type="text"

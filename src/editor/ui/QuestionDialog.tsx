@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useDraggable } from './drag-dialog'
 
 interface QuestionDialogProps {
   title: string
@@ -25,6 +26,7 @@ export function QuestionDialog({
   const ref = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
+  useDraggable(ref)
   useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()

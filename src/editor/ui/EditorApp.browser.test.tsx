@@ -299,6 +299,46 @@ describe('Dialoge', () => {
     expect(container.querySelector('.question')).toBeNull()
   })
 
+  it('verschiebt einen Dialog mit Formular am Titel und die Befehlspalette an ihrem Griff (K9.7)', async () => {
+    const { find } = await openApp('<p>[hier]</p>')
+    const drag = (from: Element, dx: number, dy: number) => {
+      const box = from.getBoundingClientRect()
+      const init = { bubbles: true, cancelable: true, button: 0, pointerId: 1 }
+      const [x, y] = [box.left + 4, box.top + 3]
+      from.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x, clientY: y }))
+      window.dispatchEvent(
+        new PointerEvent('pointermove', { ...init, clientX: x + dx, clientY: y + dy }),
+      )
+      window.dispatchEvent(
+        new PointerEvent('pointerup', { ...init, clientX: x + dx, clientY: y + dy }),
+      )
+    }
+    const place = (selector: string): [number, number] => {
+      const { left, top } = find(selector).getBoundingClientRect()
+      return [Math.round(left), Math.round(top)]
+    }
+
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await nextFrame()
+    const [left, top] = place('.question')
+    expect(getComputedStyle(find('.question h1')).cursor).toBe('move')
+    drag(find('.question h1'), 40, 25)
+    expect(place('.question')).toEqual([left + 40, top + 25])
+    // Im Feld wird nicht gezogen: Dort markiert die Maus den Text
+    drag(find('.question input'), 40, 25)
+    expect(place('.question')).toEqual([left + 40, top + 25])
+    await userEvent.keyboard('{Escape}')
+    await nextFrame()
+
+    await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
+    await nextFrame()
+    const [paletteLeft, paletteTop] = place('.palette')
+    drag(find('.palette .grip'), -30, 50)
+    expect(place('.palette')).toEqual([paletteLeft - 30, paletteTop + 50])
+    // Das Suchfeld behält den Fokus
+    expect(document.activeElement).toBe(find('.palette input'))
+  })
+
   it('setzt einen Link auf die Markierung und öffnet ihn nur auf Klick', async () => {
     const { find, root, services } = await openApp('<p>[hier]</p>')
 

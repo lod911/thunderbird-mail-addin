@@ -17,6 +17,7 @@ import { completeUrl, currentLink, setButton, setLink } from '../commands/insert
 import { applyCondition, insertTable } from '../commands/tables'
 import { CheckFindingList } from './CheckFindingList'
 import { DiffView } from './DiffView'
+import { useDraggable } from './drag-dialog'
 import { Icon } from './Icon'
 import { LayoutSample } from './LayoutGallery'
 import { QuestionDialog } from './QuestionDialog'
@@ -43,6 +44,7 @@ function FormDialog({
   children,
 }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  useDraggable(ref)
   useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()

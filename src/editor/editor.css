@@ -1107,6 +1107,8 @@ button:disabled {
 .question h1 {
   margin: 0 0 12px;
   font-size: 16px;
+  /* Am Titel lässt sich der Dialog verschieben */
+  cursor: move;
 }
 
 .question h2 {
@@ -1511,6 +1513,23 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: var(--shadow);
+}
+
+/* Der Griff, an dem sich die Palette verschieben lässt */
+.palette .grip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 10px;
+  cursor: move;
+}
+
+.palette .grip::before {
+  width: 36px;
+  height: 3px;
+  content: "";
+  background: var(--line);
+  border-radius: 2px;
 }
 
 .palette input {
