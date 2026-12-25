@@ -55,6 +55,39 @@ async function setSetting(request: Request, host: CalendarBridgeHost) {
   return { changed: changed !== null, sections: describeSettings(changed ?? settings) }
 }
 
+/**
+ * Editor: bittet Linus-Kalender, «Zeit finden» für die Mail in diesem Fenster zu öffnen.
+ * false: Das Add-in fehlt, ist abgeschaltet oder kennt die Bitte noch nicht.
+ */
+export async function requestFindTime(editorWindowId: number, subject: string): Promise<boolean> {
+  try {
+    const answer = (await messenger.runtime.sendMessage(LINUS_CALENDAR_ID, {
+      type: 'findTime',
+      editorWindowId,
+      subject,
+    })) as { handled?: unknown } | undefined
+    return answer?.handled === true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Editor: nimmt die Tabelle aus «Zeit finden» an. Jedes Editor-Fenster hört mit; es antwortet nur
+ * jenes, für das die Tabelle bestimmt ist.
+ */
+export function onInsertTable(editorWindowId: number, insert: (html: string) => boolean): void {
+  messenger.runtime.onMessageExternal.addListener((message: unknown, sender) => {
+    if (sender.id !== LINUS_CALENDAR_ID) return undefined
+    const request = (message ?? {}) as Request
+    if (request.type !== 'insertTable' || request.editorWindowId !== editorWindowId) {
+      return undefined
+    }
+    const { html } = request
+    return Promise.resolve({ inserted: typeof html === 'string' && insert(html) })
+  })
+}
+
 /** Hintergrund: beantwortet die Fragen von Linus-Kalender. */
 export function hostCalendarBridge(host: CalendarBridgeHost): void {
   messenger.runtime.onMessageExternal.addListener((message: unknown, sender) => {

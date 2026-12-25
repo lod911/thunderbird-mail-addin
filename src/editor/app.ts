@@ -139,6 +139,11 @@ export interface AppServices {
   openSignatureEditor(): void
   /** HTML der Signatur des aktuellen Absenders; leer, wenn es keine gibt */
   loadSignature(): Promise<string>
+  /**
+   * Öffnet «Zeit finden» in Linus-Kalender für diese Mail; false, wenn das Add-in nicht
+   * antwortet. Fehlt, wo es keine Mail gibt (Signatur).
+   */
+  findTime?(): Promise<boolean>
   /** Fragt beim ersten Mal nach dem Recht, die Zwischenablage zu lesen */
   requestClipboard(): Promise<boolean>
   /** Meldet jede Änderung; sichert den Zwischenstand */

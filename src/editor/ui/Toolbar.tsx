@@ -162,6 +162,7 @@ export function Toolbar({ app }: { app: App }) {
               <MenuItem app={app} id="insert.button" />
               <MenuItem app={app} id="block.code" />
               <MenuItem app={app} id="block.quote" />
+              {app.services.findTime && <MenuItem app={app} id="insert.findTime" />}
               <div class="menu-title">Hinweis-Box</div>
               {CALLOUTS.map(({ id, name, icon, background, accent }) => (
                 <MenuItem key={id} app={app} id={`callout.${id}`}>

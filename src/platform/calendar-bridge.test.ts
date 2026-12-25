@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type Settings } from '../core/settings/settings'
-import { hostCalendarBridge, LINUS_CALENDAR_ID } from './calendar-bridge'
+import {
+  hostCalendarBridge,
+  LINUS_CALENDAR_ID,
+  onInsertTable,
+  requestFindTime,
+} from './calendar-bridge'
 
 type Listener = (message: unknown, sender: { id?: string }) => Promise<unknown> | undefined
 
@@ -8,6 +13,7 @@ let listener: Listener
 const api = {
   runtime: {
     getManifest: () => ({ version: '2.3.0' }),
+    sendMessage: vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined),
     onMessageExternal: {
       addListener(added: Listener) {
         listener = added
@@ -29,6 +35,7 @@ const ask = (message: unknown, id: string = LINUS_CALENDAR_ID) => listener(messa
 beforeEach(() => {
   vi.stubGlobal('messenger', api)
   respond.mockReset()
+  api.runtime.sendMessage.mockReset().mockResolvedValue(undefined)
   api.messages.get.mockReset().mockResolvedValue({ headerMessageId: 'a@example.com' })
   api.messages.query.mockReset().mockResolvedValue({ messages: [] })
   stored = { ...DEFAULT_SETTINGS }
@@ -171,5 +178,65 @@ describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus
       ask({ type: 'setSetting', key: 'replyHeader', value: false }, 'fremd@example.com'),
     ).toBeUndefined()
     expect(saveSettings).not.toHaveBeenCalled()
+  })
+})
+
+describe('«Zeit finden» für die offene Mail (K8.9)', () => {
+  it('bittet Linus-Kalender um «Zeit finden», mit Fenster und Betreff', async () => {
+    api.runtime.sendMessage.mockResolvedValueOnce({ handled: true })
+
+    expect(await requestFindTime(12, 'Offerte Dach')).toBe(true)
+
+    expect(api.runtime.sendMessage).toHaveBeenCalledExactlyOnceWith(LINUS_CALENDAR_ID, {
+      type: 'findTime',
+      editorWindowId: 12,
+      subject: 'Offerte Dach',
+    })
+  })
+
+  it('meldet, wenn Linus-Kalender fehlt, schweigt oder ablehnt', async () => {
+    api.runtime.sendMessage.mockRejectedValueOnce(new Error('Could not establish connection'))
+    expect(await requestFindTime(12, '')).toBe(false)
+
+    api.runtime.sendMessage.mockResolvedValueOnce(undefined)
+    expect(await requestFindTime(12, '')).toBe(false)
+
+    api.runtime.sendMessage.mockResolvedValueOnce({ handled: false })
+    expect(await requestFindTime(12, '')).toBe(false)
+  })
+
+  it('nimmt die Tabelle an, wenn sie für dieses Fenster bestimmt ist', async () => {
+    const insert = vi.fn((_html: string) => true)
+    onInsertTable(12, insert)
+
+    expect(await ask({ type: 'insertTable', editorWindowId: 12, html: '<table></table>' })).toEqual(
+      {
+        inserted: true,
+      },
+    )
+    expect(insert.mock.calls).toEqual([['<table></table>']])
+  })
+
+  it('meldet, wenn sich die Tabelle nicht einfügen liess', async () => {
+    onInsertTable(12, () => false)
+
+    expect(await ask({ type: 'insertTable', editorWindowId: 12, html: '<p></p>' })).toEqual({
+      inserted: false,
+    })
+    expect(await ask({ type: 'insertTable', editorWindowId: 12, html: 5 })).toEqual({
+      inserted: false,
+    })
+  })
+
+  it('schweigt bei einem anderen Fenster und bei fremden Add-ins: Dort antwortet ein anderer', () => {
+    const insert = vi.fn(() => true)
+    onInsertTable(12, insert)
+
+    expect(ask({ type: 'insertTable', editorWindowId: 13, html: '<p>a</p>' })).toBeUndefined()
+    expect(
+      ask({ type: 'insertTable', editorWindowId: 12, html: '<p>a</p>' }, 'fremd@example.com'),
+    ).toBeUndefined()
+    expect(ask({ type: 'ping' })).toBeUndefined()
+    expect(insert).not.toHaveBeenCalled()
   })
 })

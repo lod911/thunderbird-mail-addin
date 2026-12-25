@@ -14,6 +14,7 @@ import {
   onAttachmentsChanged,
   removeAttachment,
 } from '../platform/attachments'
+import { onInsertTable, requestFindTime } from '../platform/calendar-bridge'
 import {
   applyComposeBody,
   type ComposeMail,
@@ -69,6 +70,7 @@ import { applyWorkMode } from '../platform/work-mode'
 import { App, type ApplyOutcome, type AppOptions, type AppServices } from './app'
 import { applyOwnContent, isSameBody } from './apply-own-content'
 import { AttachmentState } from './attachment-state'
+import { insertFindTable } from './commands/insert'
 import { ComposeSync } from './compose-sync'
 import { EDITOR_MENU } from './context-menu'
 import { createInOrder } from './in-order'
@@ -467,6 +469,10 @@ async function start(root: HTMLElement): Promise<void> {
           return ''
         }),
       requestClipboard,
+      ...(target.purpose !== 'signature' && {
+        findTime: async () =>
+          requestFindTime(await currentWindowId(), mailHeader?.fields.subject ?? subject),
+      }),
       contentChanged(html) {
         keeper?.changed(html)
         sync?.changed(html)
@@ -540,7 +546,15 @@ function afterOpen(app: App, snapshotId: string): void {
     (id) => app.run(id),
   ).catch(report('Rechtsklick-Menü nicht verfügbar'))
   currentWindowId()
-    .then((windowId) => markSnapshotLive(snapshotId, windowId))
+    .then((windowId) => {
+      // Die Tabelle aus «Zeit finden» von Linus-Kalender: an die Schreibmarke, Fenster nach vorn
+      onInsertTable(windowId, (html) => {
+        const isInserted = app.purpose !== 'signature' && insertFindTable(app, html)
+        if (isInserted) void focusWindow(windowId)
+        return isInserted
+      })
+      return markSnapshotLive(snapshotId, windowId)
+    })
     .then(() => findLostSnapshots(app.settings.snapshotDays))
     .then((snapshots) => app.showSnapshots(snapshots))
     .catch(report('Zwischenstände konnten nicht gelesen werden'))

@@ -5,6 +5,7 @@ export const EDITOR_MENU: readonly MenuEntry[] = [
   { id: 'paste.source', title: 'Einfügen mit Originalformatierung' },
   { id: 'paste.table', title: 'Einfügen als Tabelle' },
   { id: 'insert.signature', title: 'Signatur einfügen' },
+  { id: 'insert.findTime', title: 'Zeit finden: Termine vorschlagen …' },
   { id: 'table.insert', title: 'Tabelle einfügen …' },
   { id: 'table.rowAbove', title: 'Zeile darüber einfügen' },
   { id: 'table.rowBelow', title: 'Zeile darunter einfügen' },

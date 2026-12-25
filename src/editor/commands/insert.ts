@@ -96,6 +96,22 @@ async function insertSignature(app: App): Promise<void> {
   signature.scrollIntoView({ block: 'nearest' })
 }
 
+/** Öffnet «Zeit finden» in Linus-Kalender; die gewählten Zeiten kommen als Tabelle zurück. */
+async function findTime(app: App): Promise<void> {
+  if (await app.services.findTime?.()) return
+  app.showMessage(
+    '«Zeit finden» braucht das Add-in Linus-Kalender ab Version 1.1. Es hat nicht geantwortet.',
+    true,
+  )
+}
+
+/**
+ * Die Tabelle aus «Zeit finden» an die Schreibmarke; sie sieht aus wie in Linus-Kalender.
+ * false, wenn nichts einzufügen war.
+ */
+export const insertFindTable = (app: App, html: string): boolean =>
+  app.editor?.insertHtml(html, true) ?? false
+
 export function setButton(
   app: App,
   existing: HTMLElement | null,
@@ -250,6 +266,15 @@ export const insertCommands: Command<App>[] = [
     group: 'insert',
     isEnabled: ({ purpose }) => purpose !== 'signature',
     run: (app) => void insertSignature(app),
+  },
+  {
+    id: 'insert.findTime',
+    label: 'Zeit finden: Termine vorschlagen …',
+    keywords: ['termin', 'vorschlag', 'kalender', 'linus-kalender', 'sitzung', 'find time'],
+    icon: 'calendar',
+    group: 'insert',
+    isEnabled: ({ services }) => services.findTime !== undefined,
+    run: (app) => void findTime(app),
   },
   ...PASTE_COMMANDS.map(
     ([mode, label, keywords]): Command<App> => ({
