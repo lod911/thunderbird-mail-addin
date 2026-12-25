@@ -34,6 +34,7 @@ import {
   recallComposeOf,
   recallEditorWindow,
   rememberEditorWindow,
+  storeSettings,
 } from '../platform/storage'
 import { onThunderbirdMenu, watchThunderbirdMenus } from '../platform/thunderbird-menus'
 import { focusWindow, onWindowClosed, openCheckWindow, openEditorWindow } from '../platform/windows'
@@ -112,7 +113,12 @@ const respondInEditor = (kind: ResponseKind, messageId: number) => {
   )
 }
 onRespond(respondInEditor)
-hostCalendarBridge({ respond: respondInEditor })
+hostCalendarBridge({
+  respond: respondInEditor,
+  loadSettings: async () => parseSettings(await loadStoredSettings()),
+  // Offene Editoren erfahren es über den Speicher, wie bei einer Änderung in einem anderen Editor
+  saveSettings: (settings) => storeSettings(settings).then(() => applyWorkMode(settings)),
+})
 onNewMail((tabId) => {
   // Wer ausdrücklich den Editor wählt, will HTML, auch wenn der Absender sonst «nur Text» schreibt
   openInEditor(() => beginNewMail(tabId, { isPlainText: false })).catch(

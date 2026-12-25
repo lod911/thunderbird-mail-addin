@@ -1,6 +1,8 @@
 // Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Keinem anderen Add-in
 // wird geantwortet. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail; der
 // Kalender macht dann ohne Linus-Mail weiter.
+import { describeSettings, withSetting } from '../core/settings/describe'
+import type { Settings } from '../core/settings/settings'
 import { RESPONSE_KINDS, type ResponseKind } from './respond'
 import { getAddonVersion } from './runtime'
 
@@ -9,6 +11,10 @@ export const LINUS_CALENDAR_ID = 'calendar-addin@lod911'
 export interface CalendarBridgeHost {
   /** «Antworten» usw. im Editor öffnen */
   respond(kind: ResponseKind, messageId: number): void
+  /** Die gespeicherten Einstellungen, geprüft */
+  loadSettings(): Promise<Settings>
+  /** Speichert die Einstellungen und passt Thunderbird an die Arbeitsweise an */
+  saveSettings(settings: Settings): Promise<void>
 }
 
 type Request = { type?: unknown } & Record<string, unknown>
@@ -38,6 +44,17 @@ async function respond(request: Request, host: CalendarBridgeHost) {
   return { handled: true }
 }
 
+/**
+ * Ein Feld der Einstellungen ändern. Die Antwort beschreibt den Stand danach: Ein Feld kann andere
+ * erscheinen oder verschwinden lassen.
+ */
+async function setSetting(request: Request, host: CalendarBridgeHost) {
+  const settings = await host.loadSettings()
+  const changed = withSetting(settings, request.key, request.value)
+  if (changed) await host.saveSettings(changed)
+  return { changed: changed !== null, sections: describeSettings(changed ?? settings) }
+}
+
 /** Hintergrund: beantwortet die Fragen von Linus-Kalender. */
 export function hostCalendarBridge(host: CalendarBridgeHost): void {
   messenger.runtime.onMessageExternal.addListener((message: unknown, sender) => {
@@ -48,6 +65,10 @@ export function hostCalendarBridge(host: CalendarBridgeHost): void {
         return Promise.resolve({ version: getAddonVersion() })
       case 'respond':
         return respond(request, host)
+      case 'settings':
+        return host.loadSettings().then((settings) => ({ sections: describeSettings(settings) }))
+      case 'setSetting':
+        return setSetting(request, host)
     }
     return undefined
   })

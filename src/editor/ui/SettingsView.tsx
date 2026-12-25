@@ -1,12 +1,7 @@
+import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import {
-  exportSettings,
-  importSettings,
-  type SendCheckMode,
-  type Settings,
-  type WorkMode,
-} from '../../core/settings/settings'
-import { FONT_SIZES, FONTS } from '../../editor-module/format/styles'
+import { describeSettings, withSetting } from '../../core/settings/describe'
+import { exportSettings, importSettings, type Settings } from '../../core/settings/settings'
 
 /** Ausschnitt aus der Steuerung, den auch die Einstellungsseite liefern kann. */
 export interface SettingsHost {
@@ -15,19 +10,17 @@ export interface SettingsHost {
   changeSettings(patch: Partial<Settings>): void
 }
 
-const WORK_MODE_HINTS: Record<WorkMode, string> = {
-  editorOnly:
-    'Jede neue Mail, Antwort und jeder Entwurf öffnet sich direkt im Editor, und du sendest von dort. Nur-Text-Mails bleiben bei Thunderbird. Ausnahmsweise im Thunderbird-Fenster schreiben: im Editor über «Optionen → Im Thunderbird-Fenster weiterschreiben», oder im Hauptfenster über «Extras → Im Thunderbird-Fenster schreiben».',
-  sideBySide:
-    'Das Thunderbird-Fenster bleibt sichtbar. Du öffnest den Editor von dort, wählst «Übernehmen» und sendest im Thunderbird-Fenster.',
-}
-
 export function SettingsView({ app }: { app: SettingsHost }) {
   const { settings } = app
   const [status, setStatus] = useState('')
   const [pasted, setPasted] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const set = (patch: Partial<Settings>) => app.changeSettings(patch)
+  /** Die Felder kommen aus der Beschreibung; sie prüft auch, was zur Wahl steht */
+  const change = (key: keyof Settings, value: string | boolean) => {
+    const changed = withSetting(settings, key, value)
+    if (changed) set({ [key]: changed[key] })
+  }
 
   const importText = (text: string) => {
     const imported = importSettings(text)
@@ -42,117 +35,42 @@ export function SettingsView({ app }: { app: SettingsHost }) {
 
   return (
     <div class="settings">
-      <h2>Arbeitsweise</h2>
-      <label class="row">
-        Mails schreiben
-        <select
-          value={settings.workMode}
-          onChange={(event) => set({ workMode: event.currentTarget.value as WorkMode })}
-        >
-          <option value="editorOnly">Nur Editor</option>
-          <option value="sideBySide">Editor und Thunderbird-Fenster</option>
-        </select>
-      </label>
-      <p class="hint">
-        {WORK_MODE_HINTS[settings.workMode]} Eine Änderung gilt ab der nächsten Mail.
-      </p>
-      {settings.workMode === 'editorOnly' && (
-        <label class="check">
-          <input
-            type="checkbox"
-            class="hide-originals"
-            checked={settings.hideOriginalButtons}
-            onChange={(event) => set({ hideOriginalButtons: event.currentTarget.checked })}
-          />
-          Thunderbirds eigene Knöpfe «Neue Nachricht», «Antworten» und «Weiterleiten» ausblenden
-        </label>
-      )}
-
-      <h2>Text</h2>
-      <label class="row">
-        Schriftart
-        <select
-          value={settings.font}
-          onChange={(event) => set({ font: event.currentTarget.value })}
-        >
-          {FONTS.map(({ name, safe }) => (
-            <option key={name} value={name}>
-              {safe ? name : `${name} (mit Ersatzschrift)`}
-            </option>
+      {describeSettings(settings).map((section) => (
+        <Fragment key={section.id}>
+          <h2>{section.title}</h2>
+          {section.fields.map((field) => (
+            <Fragment key={field.key}>
+              {field.kind === 'check' ? (
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    // Die Tests und die Prüfliste finden den Haken unter diesem Namen
+                    class={field.key === 'hideOriginalButtons' ? 'hide-originals' : undefined}
+                    checked={field.value === true}
+                    onChange={(event) => change(field.key, event.currentTarget.checked)}
+                  />
+                  {field.label}
+                </label>
+              ) : (
+                <label class="row">
+                  {field.label}
+                  <select
+                    value={String(field.value)}
+                    onChange={(event) => change(field.key, event.currentTarget.value)}
+                  >
+                    {field.options?.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {field.hint && <p class="hint">{field.hint}</p>}
+            </Fragment>
           ))}
-        </select>
-      </label>
-      <label class="row">
-        Schriftgrösse
-        <select
-          value={settings.fontSize}
-          onChange={(event) => set({ fontSize: event.currentTarget.value })}
-        >
-          {FONT_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label class="row">
-        Abstand nach einem Absatz
-        <select
-          value={String(settings.paragraphSpacing)}
-          onChange={(event) => set({ paragraphSpacing: Number(event.currentTarget.value) })}
-        >
-          <option value="0">Keiner (wie Outlook)</option>
-          <option value="4">Klein</option>
-          <option value="8">Normal</option>
-          <option value="14">Gross</option>
-        </select>
-      </label>
-
-      <h2>Antworten und Senden</h2>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={settings.replyHeader}
-          onChange={(event) => set({ replyHeader: event.currentTarget.checked })}
-        />
-        Antwortkopf wie in Outlook (Von, Gesendet, An, Betreff)
-      </label>
-      <label class="row">
-        Prüfung beim Senden
-        <select
-          value={settings.sendCheck}
-          onChange={(event) => set({ sendCheck: event.currentTarget.value as SendCheckMode })}
-        >
-          <option value="errors">Nur bei schweren Problemen anhalten</option>
-          <option value="all">Auch bei Hinweisen anhalten</option>
-          <option value="off">Aus</option>
-        </select>
-      </label>
-
-      <h2>Bilder und Sicherung</h2>
-      <label class="row">
-        Bilder verkleinern auf höchstens
-        <select
-          value={String(settings.imageMaxWidth)}
-          onChange={(event) => set({ imageMaxWidth: Number(event.currentTarget.value) })}
-        >
-          <option value="800">800 Pixel</option>
-          <option value="1200">1200 Pixel</option>
-          <option value="1600">1600 Pixel</option>
-          <option value="0">Nie verkleinern</option>
-        </select>
-      </label>
-      <label class="row">
-        Gesicherte Texte aufbewahren
-        <select
-          value={String(settings.snapshotDays)}
-          onChange={(event) => set({ snapshotDays: Number(event.currentTarget.value) })}
-        >
-          <option value="3">3 Tage</option>
-          <option value="14">14 Tage</option>
-          <option value="60">60 Tage</option>
-        </select>
-      </label>
+        </Fragment>
+      ))}
 
       <h2>Auf einen anderen Computer übertragen</h2>
       <p class="hint">

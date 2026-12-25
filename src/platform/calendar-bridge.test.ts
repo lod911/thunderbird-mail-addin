@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS, type Settings } from '../core/settings/settings'
 import { hostCalendarBridge, LINUS_CALENDAR_ID } from './calendar-bridge'
 
 type Listener = (message: unknown, sender: { id?: string }) => Promise<unknown> | undefined
@@ -19,6 +20,10 @@ const api = {
   },
 }
 const respond = vi.fn()
+let stored: Settings
+const saveSettings = vi.fn(async (settings: Settings) => {
+  stored = settings
+})
 const ask = (message: unknown, id: string = LINUS_CALENDAR_ID) => listener(message, { id })
 
 beforeEach(() => {
@@ -26,7 +31,9 @@ beforeEach(() => {
   respond.mockReset()
   api.messages.get.mockReset().mockResolvedValue({ headerMessageId: 'a@example.com' })
   api.messages.query.mockReset().mockResolvedValue({ messages: [] })
-  hostCalendarBridge({ respond })
+  stored = { ...DEFAULT_SETTINGS }
+  saveSettings.mockClear()
+  hostCalendarBridge({ respond, loadSettings: async () => stored, saveSettings })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -109,5 +116,60 @@ describe('«respond»: Antworten und Weiterleiten im Editor', () => {
     ).toEqual({ handled: false })
     expect(await ask({ type: 'respond', kind: 'reply', messageId: 4 })).toEqual({ handled: false })
     expect(respond).not.toHaveBeenCalled()
+  })
+})
+
+describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus-Kalender', () => {
+  interface Described {
+    changed?: boolean
+    sections: { id: string; title: string; fields: { key: string; value: unknown }[] }[]
+  }
+  const shown = (answer: Described, key: string) =>
+    answer.sections.flatMap((section) => section.fields).find((field) => field.key === key)?.value
+
+  it('beschreibt die Einstellungen in Abschnitten', async () => {
+    const answer = (await ask({ type: 'settings' })) as Described
+
+    expect(answer.sections.map((section) => section.title)).toEqual([
+      'Arbeitsweise',
+      'Text',
+      'Antworten und Senden',
+      'Bilder und Sicherung',
+    ])
+    expect(shown(answer, 'font')).toBe('Arial')
+    expect(saveSettings).not.toHaveBeenCalled()
+  })
+
+  it('ändert ein Feld, speichert und beschreibt den neuen Stand', async () => {
+    const answer = (await ask({
+      type: 'setSetting',
+      key: 'workMode',
+      value: 'sideBySide',
+    })) as Described
+
+    expect(answer.changed).toBe(true)
+    expect(saveSettings.mock.calls).toEqual([[{ ...DEFAULT_SETTINGS, workMode: 'sideBySide' }]])
+    expect(shown(answer, 'workMode')).toBe('sideBySide')
+    // Das Ausblenden der Knöpfe steht bei dieser Arbeitsweise nicht mehr zur Wahl
+    expect(shown(answer, 'hideOriginalButtons')).toBeUndefined()
+  })
+
+  it('speichert nichts, was nicht zur Wahl steht, und nennt den alten Stand', async () => {
+    const answer = (await ask({ type: 'setSetting', key: 'font', value: 'Wingdings' })) as Described
+
+    expect(answer.changed).toBe(false)
+    expect(shown(answer, 'font')).toBe('Arial')
+    expect(saveSettings).not.toHaveBeenCalled()
+    expect(
+      ((await ask({ type: 'setSetting', key: 'recentColors', value: [] })) as Described).changed,
+    ).toBe(false)
+  })
+
+  it('antwortet auch hier keinem anderen Add-in', () => {
+    expect(ask({ type: 'settings' }, 'fremd@example.com')).toBeUndefined()
+    expect(
+      ask({ type: 'setSetting', key: 'replyHeader', value: false }, 'fremd@example.com'),
+    ).toBeUndefined()
+    expect(saveSettings).not.toHaveBeenCalled()
   })
 })
