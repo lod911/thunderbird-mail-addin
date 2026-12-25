@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">
   <title>Linus-Editor</title>
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="#1f6feb"/>
-  <rect x="12" y="14" width="40" height="36" rx="3" fill="#ffffff"/>
-  <rect x="12" y="14" width="40" height="10" rx="3" fill="#cfe0fb"/>
-  <path d="M12 24 H52 M12 37 H52 M25.3 14 V50 M38.6 14 V50" stroke="#1f6feb" stroke-width="2.5"/>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#ffffff"/>
+  <g fill="none" stroke="#1f6feb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="7" width="20" height="18" rx="3"/>
+    <path d="M6 13h20M6 19h20M12.7 7v18M19.3 7v18"/>
+  </g>
 </svg>

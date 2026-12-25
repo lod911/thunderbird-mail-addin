@@ -1,5 +1,6 @@
 import { parseSettings } from '../core/settings/settings'
 import { EDITOR_MENU } from '../editor/context-menu'
+import { hostCalendarBridge } from '../platform/calendar-bridge'
 import {
   type BeforeSendDecision,
   type BeforeSendMail,
@@ -19,7 +20,13 @@ import {
 } from '../platform/compose-visibility'
 import { getMessage } from '../platform/i18n'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
-import { beginNewMail, beginResponse, onNewMail, onRespond } from '../platform/respond'
+import {
+  beginNewMail,
+  beginResponse,
+  onNewMail,
+  onRespond,
+  type ResponseKind,
+} from '../platform/respond'
 import { getAddonVersion } from '../platform/runtime'
 import { hostSendCheck } from '../platform/send-check-channel'
 import {
@@ -99,11 +106,13 @@ async function closeComposeOf(editorWindowId: number): Promise<void> {
 
 const report = (text: string) => (error: unknown) => console.error(`[Mail-Editor] ${text}`, error)
 
-onRespond((kind, messageId) => {
+const respondInEditor = (kind: ResponseKind, messageId: number) => {
   openInEditor(() => beginResponse(kind, messageId)).catch(
     report('Antwort konnte nicht geöffnet werden'),
   )
-})
+}
+onRespond(respondInEditor)
+hostCalendarBridge({ respond: respondInEditor })
 onNewMail((tabId) => {
   // Wer ausdrücklich den Editor wählt, will HTML, auch wenn der Absender sonst «nur Text» schreibt
   openInEditor(() => beginNewMail(tabId, { isPlainText: false })).catch(
