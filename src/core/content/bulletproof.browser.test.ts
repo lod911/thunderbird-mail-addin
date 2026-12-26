@@ -18,7 +18,7 @@ describe('Kugelsicheres HTML', () => {
     [
       'Liste',
       '<ul><li>a</li></ul>',
-      '<ul style="margin-top: 0px; margin-bottom: 8px; padding-left: 28px;"><li style="margin-top: 0px; margin-bottom: 2px;">a</li></ul>',
+      '<ul style="margin-top: 0px; margin-bottom: 8px; padding-left: 28px;"><li style="margin-top: 0px; margin-bottom: 0px;">a</li></ul>',
     ],
     [
       'Farben als Hex',

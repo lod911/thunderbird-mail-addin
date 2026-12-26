@@ -101,7 +101,7 @@ describe('Alle Formatierungen löschen', () => {
     check('<h1>a<b>b|</b></h1><h2>c</h2>', '<p>ab|</p><h2>c</h2>')
     check(
       '<ul><li>a|<ul><li><b>b</b></li></ul></li></ul>',
-      '<p>a</p><ul style="margin: 8px 0px; padding-left: 28px; list-style-type: disc;"><li><b>b</b></li></ul>',
+      '<p>a</p><ul style="padding-left: 28px; list-style-type: disc;"><li><b>b</b></li></ul>',
     )
   })
 

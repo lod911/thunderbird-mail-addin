@@ -147,6 +147,7 @@ export function EditorApp({ app, onReady, recipientEntry }: EditorAppProps) {
               '--mail-font': fontStackOf(settings.font),
               '--mail-size': settings.fontSize,
               '--mail-spacing': `${settings.paragraphSpacing}px`,
+              '--mail-line-height': settings.lineHeight,
             }}
           >
             {/* biome-ignore lint/a11y/useSemanticElements: Rich-Text braucht contenteditable, eine <textarea> kann keine Formatierung */}

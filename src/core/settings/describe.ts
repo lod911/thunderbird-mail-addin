@@ -99,6 +99,17 @@ export function describeSettings(settings: Settings): SettingSection[] {
           'Abstand nach einem Absatz',
           options(['0', 'Keiner (wie Outlook)'], ['4', 'Klein'], ['8', 'Normal'], ['14', 'Gross']),
         ),
+        select(
+          'lineHeight',
+          'Zeilenabstand',
+          options(
+            ['normal', 'Standard der Schrift'],
+            ['1', '1.0'],
+            ['1.15', '1.15'],
+            ['1.5', '1.5'],
+            ['2', '2.0'],
+          ),
+        ),
         check(
           'autoFormat',
           'Beim Tippen automatisch formatieren: «1. » und «- » am Zeilenanfang werden Listen, «->» wird zum Pfeil',

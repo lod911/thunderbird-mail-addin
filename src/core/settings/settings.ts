@@ -23,6 +23,8 @@ export interface Settings {
   fontSize: string
   /** Abstand nach einem Absatz in Pixel */
   paragraphSpacing: number
+  /** Zeilenabstand des ganzen Texts: 'normal' (Standard der Schrift) oder ein Faktor */
+  lineHeight: string
   /** Beim Tippen «1. » und «- » zu Listen und «->» zum Pfeil machen */
   autoFormat: boolean
   /** Antwortkopf im Outlook-Stil beim Übernehmen */
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   font: 'Arial',
   fontSize: '10.5pt',
   paragraphSpacing: 8,
+  lineHeight: 'normal',
   autoFormat: true,
   replyHeader: true,
   sendCheck: 'errors',
@@ -67,6 +70,9 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 export const MAX_RECENT = 10
+
+/** Wählbare Zeilenabstände; 'normal' überlässt ihn der Schrift */
+export const LINE_HEIGHTS: readonly string[] = ['normal', '1', '1.15', '1.5', '2']
 
 /** Setzt einen Wert an den Anfang einer «zuletzt verwendet»-Liste. */
 export function withRecent(list: readonly string[], value: string, max = MAX_RECENT): string[] {
@@ -95,6 +101,7 @@ export function parseSettings(input: unknown): Settings {
     font: read('font', (value) => FONTS.some(({ name }) => name === value)),
     fontSize: read('fontSize', (value) => typeof value === 'string' && /^\d+(\.5)?pt$/.test(value)),
     paragraphSpacing: read('paragraphSpacing', numberBetween(0, 40)),
+    lineHeight: read('lineHeight', (value) => LINE_HEIGHTS.includes(value as string)),
     autoFormat: read('autoFormat', (value) => typeof value === 'boolean'),
     replyHeader: read('replyHeader', (value) => typeof value === 'boolean'),
     sendCheck: read('sendCheck', (value) => ['off', 'errors', 'all'].includes(value as string)),

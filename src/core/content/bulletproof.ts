@@ -2,7 +2,7 @@ import { toHex } from '../../editor-module/color'
 import { FONTS, withFallbackFonts } from '../../editor-module/format/styles'
 import type { Settings } from '../settings/settings'
 
-export type TextDefaults = Pick<Settings, 'font' | 'fontSize' | 'paragraphSpacing'>
+export type TextDefaults = Pick<Settings, 'font' | 'fontSize' | 'paragraphSpacing' | 'lineHeight'>
 
 /** Hülle um den eigenen Text: trägt Schrift und Grösse für alle Clients. */
 const WRAPPER_CLASS = 'mail-text'
@@ -24,18 +24,24 @@ export const fontStackOf = (name: string) =>
  * Standardabstände, die jeder Client anders setzt: ausdrücklich schreiben, wo nichts steht.
  * Im Editor sorgt das Stylesheet für dasselbe Bild.
  */
-function defaultSpacing(element: HTMLElement, spacing: number): Record<string, string> {
-  const nested = element.parentElement?.closest('li') !== null && element.parentElement !== null
-  const inCell = element.parentElement?.closest('td, th') !== null && element.parentElement !== null
-  const after = nested || inCell ? '0px' : `${spacing}px`
+function defaultSpacing(
+  element: HTMLElement,
+  { paragraphSpacing, lineHeight }: TextDefaults,
+): Record<string, string> {
+  const parent = element.parentElement
+  const nested = parent !== null && parent.closest('li') !== null
+  const lastInCell = parent?.matches('td, th') === true && parent.lastElementChild === element
+  const after = nested || lastInCell ? '0px' : `${paragraphSpacing}px`
+  // Nicht jeder Client vererbt den Zeilenabstand aus der Hülle: an jeden Absatz schreiben
+  const line: Record<string, string> = lineHeight === 'normal' ? {} : { 'line-height': lineHeight }
   switch (element.tagName) {
     case 'P':
-      return { 'margin-top': '0px', 'margin-bottom': after }
+      return { 'margin-top': '0px', 'margin-bottom': after, ...line }
     case 'UL':
     case 'OL':
       return { 'margin-top': '0px', 'margin-bottom': after, 'padding-left': '28px' }
     case 'LI':
-      return { 'margin-top': '0px', 'margin-bottom': '2px' }
+      return { 'margin-top': '0px', 'margin-bottom': '0px', ...line }
     case 'BLOCKQUOTE':
       return { 'margin-top': '0px', 'margin-bottom': after, 'margin-left': '28px' }
     default:
@@ -63,16 +69,18 @@ export function makeBulletproof(html: string, defaults: TextDefaults): string {
   }
   for (const element of elementsOf(body, 'p, ul, ol, li, blockquote:not([type])')) {
     if (element.closest('.moz-signature')) continue
-    const spacing = defaultSpacing(element, defaults.paragraphSpacing)
+    const spacing = defaultSpacing(element, defaults)
     for (const [name, value] of Object.entries(spacing)) {
       if (!element.style.getPropertyValue(name)) element.style.setProperty(name, value)
     }
   }
   const font = fontStackOf(defaults.font)
+  const hasLineHeight = defaults.lineHeight !== 'normal'
   for (const cell of elementsOf(body, 'td, th')) {
     // Outlook und ältere Clients vererben die Schrift nicht in Tabellen hinein
     if (!cell.style.fontFamily) cell.style.fontFamily = font
     if (!cell.style.fontSize) cell.style.fontSize = defaults.fontSize
+    if (!cell.style.lineHeight && hasLineHeight) cell.style.lineHeight = defaults.lineHeight
     setFromStyle(cell, 'width', 'width')
     const background = cell.style.backgroundColor
     if (background) cell.setAttribute('bgcolor', toHex(background))
@@ -103,6 +111,7 @@ export function makeBulletproof(html: string, defaults: TextDefaults): string {
   wrapper.className = WRAPPER_CLASS
   wrapper.style.fontFamily = font
   wrapper.style.fontSize = defaults.fontSize
+  if (hasLineHeight) wrapper.style.lineHeight = defaults.lineHeight
   wrapper.append(...body.childNodes)
   return wrapper.outerHTML
 }
@@ -123,10 +132,11 @@ export function removeDefaults(html: string, defaults: TextDefaults): string {
   const doc = parse(html)
   const { body } = doc
   for (const wrapper of elementsOf(body, `div.${WRAPPER_CLASS}`)) {
-    const { fontFamily, fontSize } = wrapper.style
+    const { fontFamily, fontSize, lineHeight } = wrapper.style
     for (const cell of elementsOf(wrapper, 'td, th')) {
       if (cell.style.fontFamily === fontFamily) cell.style.fontFamily = ''
       if (cell.style.fontSize === fontSize) cell.style.fontSize = ''
+      if (cell.style.lineHeight === lineHeight) cell.style.lineHeight = ''
       const background = cell.style.backgroundColor
       if (background && cell.getAttribute('bgcolor') === toHex(background)) {
         cell.removeAttribute('bgcolor')
@@ -135,7 +145,7 @@ export function removeDefaults(html: string, defaults: TextDefaults): string {
       dropEmptyStyle(cell)
     }
     for (const element of elementsOf(wrapper, 'p, ul, ol, li, blockquote')) {
-      const spacing = defaultSpacing(element, defaults.paragraphSpacing)
+      const spacing = defaultSpacing(element, defaults)
       const entries = Object.entries(spacing)
       // Nur, wenn alles Standard ist: sonst wäre es bewusst gesetzt
       if (!entries.every(([name, value]) => element.style.getPropertyValue(name) === value)) {

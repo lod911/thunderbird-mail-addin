@@ -557,7 +557,7 @@ textarea {
   color-scheme: light;
   font-family: var(--mail-font);
   font-size: var(--mail-size);
-  line-height: normal;
+  line-height: var(--mail-line-height, normal);
   color: #000000;
   background: #ffffff;
   border: 1px solid var(--line);
@@ -573,8 +573,14 @@ textarea {
   margin: 0 0 var(--mail-spacing);
 }
 
-.editing-area td > p:last-child,
-.editing-area th > p:last-child {
+/* Listen ohne eigene Angabe halten denselben Abstand wie Absätze; so wird auch gesendet */
+.editing-area :is(ul, ol):where(:not(.moz-signature *)) {
+  padding-left: 28px;
+  margin: 0 0 var(--mail-spacing);
+}
+
+.editing-area li :is(p, ul, ol),
+.editing-area :is(td, th) > :is(p, ul, ol):last-child {
   margin-bottom: 0;
 }
 
