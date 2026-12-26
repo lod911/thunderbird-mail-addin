@@ -4,6 +4,7 @@ import type { App } from '../app'
 import { insertImages } from '../images'
 import { handleEditorKey, handleMailShortcut, handleShortcut } from '../keyboard'
 import { attachMouse } from '../mouse'
+import { attachTabOrder } from '../tab-order'
 import { AttachButton, AttachmentBar } from './AttachmentBar'
 import { ContextBar } from './ContextBar'
 import { useApp } from './controls'
@@ -61,6 +62,13 @@ export function EditorApp({ app, onReady, recipientEntry }: EditorAppProps) {
       detach()
     }
   }, [app, page, startsInHeader])
+
+  const hasHeader = Boolean(mailHeader)
+  useEffect(() => {
+    const root = areaRef.current?.closest<HTMLElement>('.editor')
+    if (!hasHeader || !root) return
+    return attachTabOrder(root, () => app.editor?.focus())
+  }, [app, hasHeader, page])
 
   useEffect(() => {
     // «Bedienbar» = einmal gezeichnet: rAF läuft vor dem Zeichnen, setTimeout danach

@@ -232,6 +232,48 @@ describe('Schliessen', () => {
   })
 })
 
+describe('Tab im Kopfbereich (S9.11)', () => {
+  it('führt von «An» über den Betreff direkt in den Text, ohne Knöpfe und Leisten', async () => {
+    const { root, field } = await open({ fields: { to: [], subject: '' } })
+    expect(document.activeElement).toBe(field('An'))
+
+    await userEvent.keyboard('beat@example.com{Tab}')
+    expect(document.activeElement).toBe(field('Betreff'))
+
+    await userEvent.keyboard('Offerte{Tab}')
+    expect(document.activeElement).toBe(root)
+    // Im Text bleibt Tab, was es war: ein breites Leerzeichen
+    await userEvent.keyboard('a{Tab}b')
+    expect(root.textContent).toContain('a\u2003b')
+  })
+
+  it('geht vom Absender ins Feld «An» und durch eingeblendete Felder Cc und Bcc', async () => {
+    const { field } = await open({ fields: { to: [], cc: [BEAT], subject: '' } })
+    field('Absender').focus()
+
+    await userEvent.keyboard('{Tab}')
+    expect(document.activeElement).toBe(field('An'))
+    await userEvent.keyboard('{Tab}')
+    expect(document.activeElement).toBe(field('Cc'))
+    await userEvent.keyboard('{Tab}')
+    expect(document.activeElement).toBe(field('Betreff'))
+  })
+
+  it('lässt rückwärts und mit der Maus alles erreichbar', async () => {
+    const { container, field } = await open({ fields: { to: [], subject: '' } })
+    field('Betreff').focus()
+
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+    expect((document.activeElement as HTMLElement).title).toBe('Feld Bcc anzeigen')
+
+    // Wer einen Knopf anklickt und Tab drückt, geht von dort normal weiter
+    const options = container.querySelector('.mail-header button') as HTMLElement
+    options.focus()
+    await userEvent.keyboard('{Tab}')
+    expect(document.activeElement).not.toBe(field('Betreff'))
+  })
+})
+
 describe('Absenderwechsel', () => {
   it('tauscht die Signatur in einem Schritt und lässt den eigenen Text', async () => {
     const { root, app, field, switchSender } = await open({
