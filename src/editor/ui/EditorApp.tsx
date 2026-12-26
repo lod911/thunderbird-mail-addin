@@ -80,6 +80,8 @@ export function EditorApp({ app, onReady, recipientEntry }: EditorAppProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || app.view.dialog || app.view.palette) return
       const target = event.target as Element
+      // Eine offene Auswahlliste schliesst der Browser mit Esc; das Fenster bleibt
+      if (event.key === 'Escape' && target.matches('select')) return
       // Im Kopfbereich auch auf den Knöpfen der Empfänger: Ctrl+Z träfe sonst den Mailtext
       const isField = target.matches('input, textarea, select, .mail-header *')
       const isHandled =

@@ -98,6 +98,21 @@ describe('Einbau', () => {
     expect(document.activeElement).toBe(field('An'))
   })
 
+  it('Esc wirkt wie «Abbrechen», ausser in der Absender-Auswahl', async () => {
+    const { app, field, find } = await open()
+    // Eine neue Mail ohne Änderung wird verworfen; hier zählt nur, ob «Abbrechen» ausgelöst wird
+    const cancel = vi.spyOn(app, 'requestClose')
+
+    // Eine offene Auswahlliste schliesst der Browser mit Esc; das Fenster bleibt
+    find<HTMLSelectElement>('.mail-header select').focus()
+    await userEvent.keyboard('{Escape}')
+    expect(cancel).not.toHaveBeenCalled()
+
+    await userEvent.click(field('Betreff'))
+    await userEvent.keyboard('{Escape}')
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
   it('zeigt geänderte Felder und meldet sie weiter', async () => {
     const { field, port, mailHeader } = await open()
 

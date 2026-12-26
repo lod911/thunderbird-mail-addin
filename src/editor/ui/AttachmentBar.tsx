@@ -135,8 +135,11 @@ function AttachmentList({
       // Ist der Vorschaubereich offen, blättert man mit den Pfeiltasten durch die Anhänge
       const next = entries[target]
       if (shown !== null && next) onShow(next.key)
-    } else if (event.key === 'Escape' && shown !== null) onShow(null)
-    else if (event.key === 'Delete' && entry) remove(entry.key)
+    } else if (event.key === 'Escape' && shown !== null) {
+      // Sonst gälte Esc auch noch als «Abbrechen»
+      event.preventDefault()
+      onShow(null)
+    } else if (event.key === 'Delete' && entry) remove(entry.key)
     else if (event.key === 'Enter' && entry) onOpen(entry.key)
     else return
     event.preventDefault()

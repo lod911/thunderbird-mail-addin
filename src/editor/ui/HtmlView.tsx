@@ -64,7 +64,11 @@ export function HtmlView({ app }: { app: App }) {
             event.preventDefault()
             const { selectionStart, selectionEnd } = event.currentTarget
             event.currentTarget.setRangeText('  ', selectionStart, selectionEnd, 'end')
-          } else if (event.key === 'Escape') app.run('view.html')
+          } else if (event.key === 'Escape') {
+            // Sonst gälte Esc auch noch als «Abbrechen»
+            event.preventDefault()
+            app.run('view.html')
+          }
         }}
       />
     </section>

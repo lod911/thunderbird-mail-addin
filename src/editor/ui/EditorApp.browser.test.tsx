@@ -186,6 +186,50 @@ describe('Übernehmen und Schliessen', () => {
     expect(find('.question').textContent).toContain('Änderungen übernehmen?')
   })
 
+  it('Esc wirkt wie «Abbrechen»: ohne Änderung zu, mit Änderung erst nach Rückfrage', async () => {
+    const { container, find, services, root } = await openApp('<p>a|</p>')
+    root.focus()
+    await userEvent.keyboard('{Escape}')
+    expect(services.closeWindow).toHaveBeenCalledTimes(1)
+
+    await userEvent.keyboard('b{Escape}')
+    await nextFrame()
+    expect(services.closeWindow).toHaveBeenCalledTimes(1)
+    expect(find('.question').textContent).toContain('Änderungen übernehmen?')
+
+    // Esc in der Rückfrage schliesst nur die Rückfrage
+    await userEvent.keyboard('{Escape}')
+    await nextFrame()
+    expect(container.querySelector('.question')).toBeNull()
+    expect(services.closeWindow).toHaveBeenCalledTimes(1)
+  })
+
+  it('Esc schliesst zuerst, was offen ist: Menü, Suchleiste, «Format übertragen»', async () => {
+    const { app, container, find, services, root } = await openApp('<p>a|</p>')
+
+    await userEvent.click(find('.style-select > .tool'))
+    await nextFrame()
+    await userEvent.keyboard('{Escape}')
+    await nextFrame()
+    expect(container.querySelector('[role="listbox"]')).toBeNull()
+
+    root.focus()
+    await userEvent.keyboard('{Control>}f{/Control}')
+    await nextFrame()
+    expect(container.querySelector('.find-bar')).not.toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await nextFrame()
+    expect(container.querySelector('.find-bar')).toBeNull()
+
+    app.run('format.painter')
+    expect(app.view.painter).not.toBeNull()
+    root.focus()
+    await userEvent.keyboard('{Escape}')
+    expect(app.view.painter).toBeNull()
+
+    expect(services.closeWindow).not.toHaveBeenCalled()
+  })
+
   it('bietet den Text an, wenn das Verfassen-Fenster geschlossen wurde', async () => {
     const { app, find, services } = await openApp('<p>a|</p>')
     await userEvent.keyboard('b')

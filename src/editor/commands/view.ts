@@ -200,6 +200,8 @@ export const viewCommands: Command<App>[] = [
     id: 'file.cancel',
     label: 'Abbrechen und schliessen',
     keywords: ['cancel', 'close', 'verwerfen'],
+    // Gilt erst, wenn nichts anderes Esc braucht (Menü, Suchleiste, Vorschaubereich, Auswahl)
+    shortcuts: ['Escape'],
     group: 'file',
     run: (app) => app.requestClose(),
   },
