@@ -312,6 +312,7 @@ export class App {
         this.notify()
       },
       onFiles: (files) => void insertImages(this, files),
+      autoFormat: () => this.settings.autoFormat,
       acceptsAllFiles: this.attachments !== undefined,
       onPasteTable: (target, content, own) => {
         const single = Array.isArray(content)

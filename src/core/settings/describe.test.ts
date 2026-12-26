@@ -20,7 +20,7 @@ describe('Einstellungen als Beschreibung', () => {
     ])
     expect(sections.map(({ fields }) => fields.map(({ key }) => key))).toEqual([
       ['workMode', 'hideOriginalButtons'],
-      ['font', 'fontSize', 'paragraphSpacing'],
+      ['font', 'fontSize', 'paragraphSpacing', 'autoFormat'],
       ['replyHeader', 'sendCheck'],
       ['imageMaxWidth', 'snapshotDays'],
     ])

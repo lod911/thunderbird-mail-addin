@@ -23,6 +23,8 @@ export interface Settings {
   fontSize: string
   /** Abstand nach einem Absatz in Pixel */
   paragraphSpacing: number
+  /** Beim Tippen «1. » und «- » zu Listen und «->» zum Pfeil machen */
+  autoFormat: boolean
   /** Antwortkopf im Outlook-Stil beim Übernehmen */
   replyHeader: boolean
   sendCheck: SendCheckMode
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   font: 'Arial',
   fontSize: '10.5pt',
   paragraphSpacing: 8,
+  autoFormat: true,
   replyHeader: true,
   sendCheck: 'errors',
   imageMaxWidth: 1200,
@@ -92,6 +95,7 @@ export function parseSettings(input: unknown): Settings {
     font: read('font', (value) => FONTS.some(({ name }) => name === value)),
     fontSize: read('fontSize', (value) => typeof value === 'string' && /^\d+(\.5)?pt$/.test(value)),
     paragraphSpacing: read('paragraphSpacing', numberBetween(0, 40)),
+    autoFormat: read('autoFormat', (value) => typeof value === 'boolean'),
     replyHeader: read('replyHeader', (value) => typeof value === 'boolean'),
     sendCheck: read('sendCheck', (value) => ['off', 'errors', 'all'].includes(value as string)),
     imageMaxWidth: read('imageMaxWidth', numberBetween(0, 10_000)),
