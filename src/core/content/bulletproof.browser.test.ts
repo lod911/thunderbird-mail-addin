@@ -56,6 +56,18 @@ describe('Kugelsicheres HTML', () => {
     expect(html).toContain('max-width: 100%')
   })
 
+  it('behält ein eigenes Aufzählungszeichen und den Startwert einer Liste', () => {
+    const sent = document.createElement('div')
+    sent.innerHTML = harden(
+      `<ul data-marker='"→ "' style='padding-left: 28px; list-style-type: "→ ";'><li>a</li></ul>` +
+        '<ol start="3" type="A" style="list-style-type: upper-alpha;"><li>b</li></ol>',
+    )
+    expect(sent.querySelector('ul')?.style.listStyleType).toBe('"→ "')
+    expect(sent.querySelector('ol')?.start).toBe(3)
+    expect(sent.querySelector('ol')?.getAttribute('type')).toBe('A')
+    expect(sent.querySelector('ol')?.style.listStyleType).toBe('upper-alpha')
+  })
+
   it('lässt sich beim Laden wieder vollständig zurücknehmen', () => {
     const html =
       '<p>a</p><ul><li>b</li></ul><p style="margin: 3px;">c</p>' +

@@ -12,7 +12,15 @@ import {
   setParagraphSpacing,
 } from './blocks'
 import type { InlineFormat } from './inline-format'
-import { type ListKind, toggleCheckMark, toggleList } from './lists'
+import {
+  type ListKind,
+  listMarkerOf,
+  markerForText,
+  setListMarker,
+  setListStart,
+  toggleCheckMark,
+  toggleList,
+} from './lists'
 import { INLINE_CODE_STYLE, withFallbackFonts } from './styles'
 
 afterEach(closeArea)
@@ -251,5 +259,95 @@ describe('Listen', () => {
     expect(plain(root.innerHTML)).toMatch(/<\/ul><p><br><\/p>$/)
     while (editor.history.canUndo) editor.undo()
     expect(root.innerHTML).toBe('<p>a</p>')
+  })
+
+  describe('Aufzählungszeichen und Nummerierung', () => {
+    const listOf = (root: HTMLElement, selector = 'ul, ol') =>
+      root.querySelector(selector) as HTMLElement
+    const mark = (editor: Editor, list: HTMLElement, marker: string | null) =>
+      editor.run('list.marker', (edit) => setListMarker(edit, list, marker))
+
+    it('setzt ein anderes Zeichen und behält es beim Ein- und Ausrücken', () => {
+      const { editor, root } = openEditor('<p>[a</p><p>b]</p>')
+      toggle(editor, 'bullet')
+      expect(listMarkerOf(listOf(root))).toBeNull()
+      expect(listOf(root).style.listStyleType).toBe('disc')
+
+      mark(editor, listOf(root), 'square')
+      expect(listOf(root).style.listStyleType).toBe('square')
+      expect(listMarkerOf(listOf(root))).toBe('square')
+
+      document.getSelection()?.collapse(root.querySelectorAll('li')[1] as Node, 0)
+      editor.shiftListLevel('in')
+      editor.shiftListLevel('out')
+      expect(listOf(root).style.listStyleType).toBe('square')
+    })
+
+    it('zeigt ein eigenes Zeichen als Aufzählungszeichen', () => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'bullet')
+      mark(editor, listOf(root), markerForText('–'))
+      expect(getComputedStyle(listOf(root)).listStyleType).toBe('"– "')
+      // Anführungszeichen und Rückstriche brechen den Stil nicht auf
+      mark(editor, listOf(root), markerForText('"\\'))
+      expect(getComputedStyle(listOf(root)).listStyleType).toBe('"\\"\\\\ "')
+      expect(listOf(root).style.paddingLeft).toBe('28px')
+    })
+
+    it('stellt mit «automatisch» das Zeichen der Ebene wieder her', () => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'bullet')
+      mark(editor, listOf(root), 'circle')
+      mark(editor, listOf(root), null)
+      expect(listOf(root).style.listStyleType).toBe('disc')
+      expect(listMarkerOf(listOf(root))).toBeNull()
+      while (editor.history.canUndo) editor.undo()
+      expect(root.innerHTML).toBe('<p>a</p>')
+    })
+
+    it.each([
+      ['upper-alpha', 'A'],
+      ['lower-alpha', 'a'],
+      ['upper-roman', 'I'],
+      ['lower-roman', 'i'],
+      ['decimal', '1'],
+    ])('nummeriert mit %s auch für Outlook (type="%s")', (marker, type) => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'number')
+      mark(editor, listOf(root), marker)
+      expect(listOf(root).style.listStyleType).toBe(marker)
+      expect(listOf(root).getAttribute('type')).toBe(type)
+    })
+
+    it('nimmt für eine Liste nur Zeichen ihrer Art an', () => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'number')
+      mark(editor, listOf(root), 'square')
+      expect(listOf(root).style.listStyleType).toBe('decimal')
+      toggle(editor, 'bullet')
+      mark(editor, listOf(root), 'upper-roman')
+      expect(listOf(root).style.listStyleType).toBe('disc')
+      mark(editor, listOf(root), 'url(x)')
+      expect(listOf(root).style.listStyleType).toBe('disc')
+    })
+
+    it('verliert das gewählte Zeichen beim Wechsel der Listenart', () => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'bullet')
+      mark(editor, listOf(root), 'square')
+      toggle(editor, 'number')
+      expect(listOf(root).style.listStyleType).toBe('decimal')
+      expect(listMarkerOf(listOf(root))).toBeNull()
+    })
+
+    it('lässt die Nummerierung bei einer anderen Zahl beginnen', () => {
+      const { editor, root } = openEditor('<p>a|</p>')
+      toggle(editor, 'number')
+      const list = listOf(root) as HTMLOListElement
+      editor.run('list.start', (edit) => setListStart(edit, list, 5))
+      expect(list.start).toBe(5)
+      editor.run('list.start', (edit) => setListStart(edit, list, 1))
+      expect(list.hasAttribute('start')).toBe(false)
+    })
   })
 })
