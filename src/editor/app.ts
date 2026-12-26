@@ -27,6 +27,7 @@ export type Dialog =
   | { kind: 'link' }
   | { kind: 'button'; block: HTMLElement | null }
   | { kind: 'divider' }
+  | { kind: 'format' }
   | { kind: 'condition' }
   | { kind: 'layoutName' }
   | { kind: 'settings' }

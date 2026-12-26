@@ -26,6 +26,7 @@ const PATHS: Record<string, string> = {
   textColor: 'M4 11 8 2.500 12 11M5.400 8h5.200',
   marker: 'M9.500 2.500l4 4L7 13H3v-4zM8 4l4 4',
   clear: 'M3 3h8M7 3 5.500 12M10 9l4 4M14 9l-4 4',
+  format: 'M2.500 12.500 5.500 3.500l3 9M3.500 9.500h4M11 5h3M11 8.500h3M11 12h3',
   paragraph: 'M7 13V3h6M10.500 13V3M7 3a2.800 2.800 0 0 0 0 5.600',
   left: 'M2 3.500h12M2 8h7M2 12.500h10',
   center: 'M2 3.500h12M4.500 8h7M3 12.500h10',

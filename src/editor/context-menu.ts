@@ -4,6 +4,7 @@ import type { MenuEntry } from '../platform/menus'
 export const EDITOR_MENU: readonly MenuEntry[] = [
   { id: 'paste.source', title: 'Einfügen mit Originalformatierung' },
   { id: 'paste.table', title: 'Einfügen als Tabelle' },
+  { id: 'format.dialog', title: 'Formatieren …' },
   { id: 'insert.signature', title: 'Signatur einfügen' },
   { id: 'insert.findTime', title: 'Zeit finden: Termine vorschlagen …' },
   { id: 'table.insert', title: 'Tabelle einfügen …' },

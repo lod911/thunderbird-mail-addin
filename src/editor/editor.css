@@ -1247,6 +1247,100 @@ button:disabled {
   gap: 24px;
 }
 
+/* Dialog «Formatieren»: links die Schrift, rechts Absatz und Liste */
+.question.format {
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.question.format .columns {
+  flex-wrap: wrap;
+}
+
+.question.format .columns > * {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+
+.question.format .row > :is(input, select) {
+  flex: 0 1 55%;
+  width: auto;
+  min-width: 0;
+}
+
+.question.format h2:first-child {
+  margin-top: 0;
+}
+
+.format-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin-bottom: 6px;
+}
+
+.format-flags .check {
+  margin: 3px 0;
+}
+
+.format-colors {
+  margin-bottom: 8px;
+}
+
+.format-colors-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.format-colors .swatches {
+  gap: 3px;
+  padding: 4px 0 0;
+}
+
+.format-colors .swatch {
+  width: 19px;
+  height: 19px;
+}
+
+.format-colors input[type="color"] {
+  width: 30px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+}
+
+/* «Standard» bzw. «Keine»: durchgestrichenes Feld */
+.swatch.none {
+  background: linear-gradient(
+    to top right,
+    var(--surface) 46%,
+    var(--danger) 46% 54%,
+    var(--surface) 54%
+  );
+}
+
+.format-bullets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.format-bullets .choice {
+  min-width: 30px;
+  padding: 3px 6px;
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.question.format .row > input[type="number"],
+.question.format .row > input[name="ownMarker"] {
+  flex: none;
+  width: 6em;
+}
+
 .stepper {
   display: flex;
   gap: 4px;
