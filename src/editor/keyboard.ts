@@ -53,7 +53,8 @@ export function handleShortcut(app: App, event: KeyboardEvent): boolean {
 export function handleMailShortcut(app: App, event: KeyboardEvent): boolean {
   const shortcut = shortcutFromKey(event)
   const commands = shortcut ? app.commands.forShortcut(shortcut) : []
-  const ofMail = commands.filter(({ id }) => id.startsWith('file.'))
+  // Dazu die Suche im Text: Ctrl+F und Ctrl+G gelten auch im Suchfeld selbst
+  const ofMail = commands.filter(({ id }) => id.startsWith('file.') || id.startsWith('view.find'))
   if (ofMail.length === 0) return false
   ofMail.some(({ id }) => app.run(id))
   // Auch wenn gerade keiner möglich ist: Ctrl+S soll nie die Seite speichern

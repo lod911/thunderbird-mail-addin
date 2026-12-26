@@ -5,6 +5,12 @@ import { pickFormat } from '../painter'
 const toggleMode = (app: App, mode: ViewMode) =>
   app.update({ mode: app.view.mode === mode ? 'edit' : mode, preview: false, popover: null })
 
+/** Ein Schritt in der offenen Suchleiste */
+const findStep = (app: App, direction: 1 | -1) => {
+  const { find } = app.view
+  if (find) app.update({ find: { ...find, steps: find.steps + 1, direction } })
+}
+
 export const viewCommands: Command<App>[] = [
   {
     id: 'edit.undo',
@@ -58,6 +64,42 @@ export const viewCommands: Command<App>[] = [
     group: 'view',
     isActive: ({ view }) => view.preview,
     run: (app) => app.update({ preview: !app.view.preview, mode: 'edit', popover: null }),
+  },
+  {
+    id: 'view.find',
+    label: 'Im Text suchen',
+    keywords: ['find', 'search', 'suche', 'finden', 'wort'],
+    shortcuts: ['Ctrl+F'],
+    icon: 'search',
+    group: 'view',
+    isActive: ({ view }) => view.find !== null,
+    // Gesucht wird in der Ansicht der Mail, nicht im Quelltext
+    isEnabled: ({ view }) => view.mode !== 'html',
+    run: (app) => {
+      const { find } = app.view
+      app.update({
+        find: { asked: (find?.asked ?? 0) + 1, steps: find?.steps ?? 0, direction: 1 },
+        popover: null,
+      })
+    },
+  },
+  {
+    id: 'view.findNext',
+    label: 'Weitersuchen: nächster Treffer',
+    keywords: ['find next', 'weiter'],
+    shortcuts: ['F3', 'Ctrl+G'],
+    group: 'view',
+    isEnabled: ({ view }) => view.find !== null,
+    run: (app) => findStep(app, 1),
+  },
+  {
+    id: 'view.findPrevious',
+    label: 'Weitersuchen: vorheriger Treffer',
+    keywords: ['find previous', 'zurück'],
+    shortcuts: ['Shift+F3', 'Ctrl+Shift+G'],
+    group: 'view',
+    isEnabled: ({ view }) => view.find !== null,
+    run: (app) => findStep(app, -1),
   },
   {
     id: 'view.split',

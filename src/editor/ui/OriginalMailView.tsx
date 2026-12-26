@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { highlightSheet } from '../find-in-text'
 
 /**
  * Zeigt die Original-Mail gesperrt und unverändert an.
@@ -13,6 +14,8 @@ export function OriginalMailView({ html }: { html: string }) {
     const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
     // CSP der Add-in-Seite verhindert Skripte und externe Bilder
     shadow.innerHTML = html
+    // Die Farben der Suche (Ctrl+F): Stile des Editors reichen nicht in den gekapselten Bereich
+    shadow.adoptedStyleSheets = [highlightSheet()]
   }, [html])
 
   return <div ref={hostRef} class="original-mail" contentEditable={false} />

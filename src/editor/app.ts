@@ -89,6 +89,17 @@ export interface ViewState {
   /** Kurze Meldung unten im Fenster */
   message: { text: string; isError: boolean } | null
   busy: boolean
+  /** Die Leiste «Im Text suchen» ist offen */
+  find: FindRequest | null
+}
+
+/** Was die Befehle der Suchleiste ausrichten: Sie zählt mit und merkt so jeden neuen Wunsch. */
+export interface FindRequest {
+  /** Wie oft «Im Text suchen» verlangt wurde: Jedes Mal geht der Fokus ins Suchfeld */
+  asked: number
+  /** Wie oft ein Schritt zum nächsten oder vorherigen Treffer verlangt wurde */
+  steps: number
+  direction: 1 | -1
 }
 
 /** Thunderbird hat den Text beim Übertragen verändert; beides sind ganze Mailtexte. */
@@ -202,6 +213,7 @@ export class App {
     crop: null,
     message: null,
     busy: false,
+    find: null,
   }
   /** Rahmenlinie, mit der Rahmen-Knöpfe und Stift arbeiten */
   borderLine: BorderLine = DEFAULT_LINE

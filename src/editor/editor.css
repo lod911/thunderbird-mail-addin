@@ -954,6 +954,67 @@ textarea {
 
 /* ---- Fussleiste ---- */
 
+/* ---- Im Text suchen (Ctrl+F) ---- */
+
+.find-bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.find-bar > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.find-bar input {
+  width: min(280px, 40vw);
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.find-bar input:focus-visible {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+.find-bar input.missing {
+  border-color: var(--danger);
+  outline-color: var(--danger);
+}
+
+.find-count {
+  min-width: 7em;
+  padding-left: 6px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.find-close {
+  margin-left: auto;
+}
+
+/* Treffer der Suche; dieselben Farben gelten in der Original-Mail (find-in-text.ts) */
+::highlight(lm-find) {
+  color: #1f2328;
+  background-color: #ffe066;
+}
+
+::highlight(lm-find-current) {
+  color: #1f2328;
+  background-color: #ff9632;
+}
+
 .status-bar {
   display: flex;
   gap: 12px;

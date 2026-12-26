@@ -9,6 +9,7 @@ import { ContextBar } from './ContextBar'
 import { useApp } from './controls'
 import { Dialogs } from './dialogs'
 import { EditorOverlay } from './EditorOverlay'
+import { FindBar } from './FindBar'
 import { HtmlView } from './HtmlView'
 import { Inspector } from './Inspector'
 import { MailHeader } from './MailHeader'
@@ -160,6 +161,11 @@ export function EditorApp({ app, onReady, recipientEntry }: EditorAppProps) {
         {view.inspector && <Inspector app={app} />}
         <SidePane app={app} />
       </div>
+      {view.find && view.mode !== 'html' && (
+        <div inert={isLocked}>
+          <FindBar app={app} />
+        </div>
+      )}
       <StatusBar app={app} />
       <input
         ref={fileRef}
