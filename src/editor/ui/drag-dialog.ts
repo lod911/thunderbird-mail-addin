@@ -4,7 +4,7 @@ import type { RefObject } from 'preact'
 import { useLayoutEffect } from 'preact/hooks'
 
 /** Woran gezogen wird: der Titel oder ein eigener Griff, dazu der Rand des Dialogs selbst */
-const GRIP = 'h1, [data-grip]'
+const GRIP = 'h1, .shead, [data-grip]'
 /** Was seine eigene Arbeit behält */
 const BUSY = 'button, input, select, textarea, a, label, [role="option"], [role="tab"]'
 /** So viel vom Dialog bleibt mindestens im Fenster, damit man ihn wieder fassen kann */

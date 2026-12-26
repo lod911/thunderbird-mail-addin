@@ -1,30 +1,12 @@
 // Die Einstellungen als Beschreibung: Abschnitte mit Feldern, jedes mit Beschriftung, Wert und
-// Wahlmöglichkeiten. Der Dialog im Editor zeichnet sie daraus, und Linus-Kalender zeigt sie in
-// seinem Dialog «Einstellungen» neben den eigenen.
+// Wahlmöglichkeiten. Hier wird eine Einstellung angemeldet: Der Dialog «Einstellungen» im Editor
+// zeichnet sie daraus, und die anderen Linus-Add-ins zeigen sie in ihrem Dialog neben den eigenen.
+// Die Feldarten stehen im gemeinsamen Baustein (`src/linus-common/settings.ts`).
 import { FONT_SIZES, FONTS } from '../../editor-module/format/styles'
+import type { SettingField, SettingOption, SettingSection } from '../../linus-common/settings'
 import type { Settings, WorkMode } from './settings'
 
-export interface SettingOption {
-  value: string
-  label: string
-}
-
-export interface SettingField {
-  key: keyof Settings
-  kind: 'select' | 'check'
-  label: string
-  /** Steht unter dem Feld */
-  hint?: string
-  /** Auswahl: der Wert als Text; Haken: gesetzt oder nicht */
-  value: string | boolean
-  options?: SettingOption[]
-}
-
-export interface SettingSection {
-  id: string
-  title: string
-  fields: SettingField[]
-}
+export type { SettingField, SettingOption, SettingSection } from '../../linus-common/settings'
 
 const WORK_MODE_HINTS: Record<WorkMode, string> = {
   editorOnly:
@@ -168,9 +150,8 @@ export function withSetting(settings: Settings, key: unknown, value: unknown): S
   if (field.kind === 'check') {
     return typeof value === 'boolean' ? { ...settings, [field.key]: value } : null
   }
-  if (typeof value !== 'string' || !field.options?.some((option) => option.value === value)) {
-    return null
-  }
-  const isNumber = typeof settings[field.key] === 'number'
-  return { ...settings, [field.key]: isNumber ? Number(value) : value }
+  if (field.kind !== 'select' || typeof value !== 'string') return null
+  if (!field.options.some((option) => option.value === value)) return null
+  const name = field.key as keyof Settings
+  return { ...settings, [name]: typeof settings[name] === 'number' ? Number(value) : value }
 }

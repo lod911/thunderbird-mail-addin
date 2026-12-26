@@ -330,7 +330,7 @@ export class App {
   /** Lässt ein anderes Linus-Add-in seinen Befehl ausführen. */
   runSiblingCommand(group: SiblingCommands, id: string): void {
     const failed = () => this.showMessage(`${group.name} hat den Befehl nicht ausgeführt.`, true)
-    this.services.siblingCommands?.run(group.id, id).then((ok) => {
+    this.services.siblingCommands?.run(group.addonId, id).then((ok) => {
       if (!ok) failed()
     }, failed)
   }

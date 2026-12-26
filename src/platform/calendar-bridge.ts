@@ -1,9 +1,9 @@
 // Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach Einstellungen und
-// Befehlen darf jedes Linus-Add-in fragen (siehe `core/settings/siblings` und
-// `core/commands/siblings`), alles andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
+// Befehlen darf jedes Linus-Add-in fragen (siehe `core/settings/describe` und
+// `core/commands/shared`), alles andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
 // der Kalender macht dann ohne Linus-Mail weiter.
 
-import type { SiblingCommand } from '../core/commands/siblings'
+import { isSharedCommand, SHARED_COMMANDS, type SharedCommandId } from '../core/commands/shared'
 import { describeSettings, withSetting } from '../core/settings/describe'
 import type { Settings } from '../core/settings/settings'
 import { LINUS_ADDONS, siblingsOf } from '../core/settings/siblings'
@@ -102,18 +102,14 @@ export function onInsertTable(editorWindowId: number, insert: (html: string) => 
   })
 }
 
-/** Was sich von aussen ausführen lässt, für das Befehlsmenü der anderen Linus-Add-ins */
-const OWN_COMMANDS: readonly SiblingCommand[] = [
-  {
-    id: 'new-mail',
-    title: 'Neue Mail im Linus-Editor',
-    keywords: ['mail', 'schreiben', 'verfassen', 'neu', 'new', 'compose', 'write'],
-  },
-]
+/** Was die Befehle aus `core/commands/shared.ts` tun; fehlt einer, meldet es TypeScript */
+const RUN: Record<SharedCommandId, (host: CalendarBridgeHost) => void> = {
+  'new-mail': (host) => host.newMail(),
+}
 
 function runCommand(request: Request, host: CalendarBridgeHost) {
-  if (request.id !== 'new-mail') return { ok: false }
-  host.newMail()
+  if (!isSharedCommand(request.id)) return { ok: false }
+  RUN[request.id](host)
   return { ok: true }
 }
 
@@ -130,7 +126,7 @@ export function hostCalendarBridge(host: CalendarBridgeHost): void {
       case 'setSetting':
         return setSetting(request, host)
       case 'commands':
-        return Promise.resolve({ name: OWN_NAME, commands: OWN_COMMANDS })
+        return Promise.resolve({ name: OWN_NAME, commands: SHARED_COMMANDS })
       case 'runCommand':
         return Promise.resolve(runCommand(request, host))
     }

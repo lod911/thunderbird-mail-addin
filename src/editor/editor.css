@@ -1435,40 +1435,18 @@ button:disabled {
   word-break: break-all;
 }
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs button {
-  padding: 6px 12px;
-  margin-bottom: -1px;
-  font: inherit;
-  color: var(--text-muted);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-}
-
-.tabs button:hover {
-  color: var(--text);
-}
-
-.tabs [aria-selected="true"] {
-  font-weight: 600;
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
-/* Feste Höhe: Der Dialog springt beim Wechsel der Lasche nicht */
-.tab-panel {
-  height: 60vh;
-  padding-right: 8px;
-  overflow: auto;
+/* Der gemeinsame Dialog «Einstellungen» der Linus-Add-ins (src/linus-common) in den Farben des Editors */
+.lsd {
+  --linus-text: var(--text);
+  --linus-muted: var(--text-muted);
+  --linus-surface: var(--surface);
+  --linus-hover: var(--surface-hover);
+  --linus-line: var(--line);
+  --linus-line-soft: var(--line);
+  --linus-accent: var(--accent);
+  --linus-accent-soft: var(--accent-soft);
+  --linus-warn: var(--warning-text);
+  --linus-shadow: var(--shadow);
 }
 
 .settings h2:first-child,
@@ -1553,20 +1531,6 @@ button:disabled {
   white-space: pre-wrap;
   border: 1px solid var(--line);
   border-radius: 6px;
-}
-
-.settings .version {
-  margin: 16px 0 0;
-  user-select: text;
-}
-
-/* Farbe aus den Einstellungen eines anderen Linus-Add-ins */
-.settings .color-field {
-  display: flex;
-  flex: 1;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
 }
 
 /* Eigenes Fenster der Senden-Prüfung */

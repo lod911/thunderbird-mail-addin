@@ -21,7 +21,31 @@ import { FormDialog } from './FormDialog'
 import { Icon } from './Icon'
 import { LayoutSample } from './LayoutGallery'
 import { QuestionDialog } from './QuestionDialog'
-import { SettingsTabs } from './SettingsTabs'
+// Die Stile gehören zum Startpaket, damit der Dialog beim ersten Öffnen nicht ungestaltet aufblitzt
+import '../../linus-common/settings-dialog.css'
+
+type SettingsView = typeof import('./SettingsDialog').SettingsDialog
+
+/** Der Dialog «Einstellungen» kommt erst beim Öffnen: Der Editor startet ohne ihn. */
+function LazySettingsDialog({ app }: { app: App }) {
+  const [loaded, setLoaded] = useState<{ View: SettingsView } | null>(null)
+  useEffect(() => {
+    let isCurrent = true
+    import('./SettingsDialog').then(
+      (module) => isCurrent && setLoaded({ View: module.SettingsDialog }),
+      (error: unknown) => {
+        console.error('[Mail-Editor] Einstellungen nicht geladen', error)
+        if (!isCurrent) return
+        app.update({ dialog: null })
+        app.showMessage('Die Einstellungen liessen sich nicht laden.', true)
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [app])
+  return loaded && <loaded.View app={app} />
+}
 
 export function Dialogs({ app }: { app: App }) {
   const { dialog } = app.view
@@ -44,11 +68,7 @@ export function Dialogs({ app }: { app: App }) {
     case 'layoutName':
       return <LayoutNameDialog app={app} />
     case 'settings':
-      return (
-        <FormDialog app={app} title="Einstellungen" class="wide">
-          <SettingsTabs app={app} />
-        </FormDialog>
-      )
+      return <LazySettingsDialog app={app} />
     case 'shortcuts':
       return <ShortcutsDialog app={app} />
     case 'recovery':

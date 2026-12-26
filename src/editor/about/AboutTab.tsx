@@ -10,7 +10,7 @@ export default function AboutTab({ app }: { app: App }) {
   return (
     <>
       <h2>Linus-Mail mit Linus-Editor</h2>
-      <p>Version {app.version}</p>
+      <p class="version">Version {app.version}</p>
       <p class="copyright">
         Copyright (C) 2026 Li.O.
         <br />

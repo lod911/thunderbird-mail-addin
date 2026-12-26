@@ -435,14 +435,16 @@ describe('Dialoge', () => {
     const { app, find, container, services } = await openApp()
 
     app.run('view.settings')
+    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
     await nextFrame()
-    const fontSelect = [...container.querySelectorAll<HTMLSelectElement>('.settings select')].find(
-      (select) => select.options[0]?.value === 'Arial',
-    )
-    await userEvent.selectOptions(fontSelect as HTMLSelectElement, 'Verdana')
+    await userEvent.click(find('#settings-tab-text'))
+    await nextFrame()
+    await userEvent.selectOptions(find('#setting-font'), 'Verdana')
     expect(app.settings.font).toBe('Verdana')
     expect(services.saveSettings).toHaveBeenCalled()
 
+    await userEvent.click(find('#settings-tab-transfer'))
+    await vi.waitFor(() => expect(container.querySelector('.settings input')).not.toBeNull())
     const input = [...container.querySelectorAll<HTMLInputElement>('.settings input')].at(-1)
     await userEvent.fill(input as HTMLInputElement, '{"x":1}')
     await nextFrame()
@@ -456,11 +458,14 @@ describe('Dialoge', () => {
     const { app, find } = await openApp()
 
     app.run('view.settings')
+    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
     await nextFrame()
-    const hint = () => find('.settings .hint').textContent
+    expect(find('.setd [role="tab"]').textContent).toBe('Arbeitsweise')
+    expect(find('.setd [role="tab"]').getAttribute('aria-selected')).toBe('true')
+    const hint = () => find('#setting-workMode-hint').textContent
     expect(hint()).toContain('direkt im Editor')
 
-    await userEvent.selectOptions(find('.settings select'), 'Editor und Thunderbird-Fenster')
+    await userEvent.selectOptions(find('#setting-workMode'), 'Editor und Thunderbird-Fenster')
     await nextFrame()
 
     expect(app.settings.workMode).toBe('sideBySide')
@@ -471,27 +476,18 @@ describe('Dialoge', () => {
   it('blendet Thunderbirds Knöpfe nur auf Wunsch aus, und nur bei «Nur Editor»', async () => {
     const { app, container, find } = await openApp()
     app.run('view.settings')
+    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
     await nextFrame()
-    const option = () => container.querySelector<HTMLInputElement>('.settings .hide-originals')
+    const option = () =>
+      container.querySelector<HTMLInputElement>('input[data-k="hideOriginalButtons"]')
     expect(option()?.checked).toBe(false)
 
     await userEvent.click(option() as HTMLInputElement)
     expect(app.settings.hideOriginalButtons).toBe(true)
 
-    await userEvent.selectOptions(find('.settings select'), 'Editor und Thunderbird-Fenster')
+    await userEvent.selectOptions(find('#setting-workMode'), 'Editor und Thunderbird-Fenster')
     await nextFrame()
     expect(option()).toBeNull()
-  })
-
-  it('zeigt zuunterst in den Einstellungen die Version, markierbar zum Kopieren', async () => {
-    const { app, find } = await openApp(undefined, { version: '1.2.3' })
-
-    app.run('view.settings')
-    await nextFrame()
-
-    const last = find('.settings').lastElementChild as HTMLElement
-    expect(last.textContent).toBe('Version 1.2.3')
-    expect(getComputedStyle(last).userSelect).toBe('text')
   })
 })
 

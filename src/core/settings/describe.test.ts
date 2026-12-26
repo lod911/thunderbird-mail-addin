@@ -39,7 +39,8 @@ describe('Einstellungen als Beschreibung', () => {
         { value: '14', label: 'Gross' },
       ],
     })
-    expect(field(settings(), 'font')?.options?.slice(0, 2)).toEqual([
+    const font = field(settings(), 'font')
+    expect(font?.kind === 'select' && font.options.slice(0, 2)).toEqual([
       { value: 'Arial', label: 'Arial' },
       { value: 'Calibri', label: 'Calibri (mit Ersatzschrift)' },
     ])

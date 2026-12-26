@@ -908,28 +908,40 @@ export class MailClient {
     )
   }
 
-  /** Wählt die Arbeitsweise im offenen Editor in den Einstellungen und schliesst diese wieder. */
-  async chooseWorkMode(label: string): Promise<void> {
+  /** Öffnet im Editor die Einstellungen und wartet auf den Dialog: Er wird erst dann geladen. */
+  async openSettings(): Promise<void> {
     await this.runCommand('Einstellungen …')
     await this.editorPage(`
-      const select = content.document.querySelector('.settings select');
+      const doc = content.document;
+      for (let i = 0; i < 100 && !doc.querySelector('.setd [role="tab"]'); i++) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      if (!doc.querySelector('.setd [role="tab"]')) throw new Error('Kein Dialog «Einstellungen»');
+    `)
+  }
+
+  /** Wählt die Arbeitsweise im offenen Editor in den Einstellungen und schliesst diese wieder. */
+  async chooseWorkMode(label: string): Promise<void> {
+    await this.openSettings()
+    await this.editorPage(`
+      const select = content.document.querySelector('#setting-workMode');
       const option = [...select.options].find((o) => o.textContent === ${JSON.stringify(label)});
       if (!option) throw new Error('Keine solche Arbeitsweise');
       select.value = option.value;
       select.dispatchEvent(new content.Event('change', { bubbles: true }));
       await new Promise((r) => setTimeout(r, 500));
-      select.closest('dialog').close();
+      content.document.querySelector('.setd [data-act="close"]').click();
     `)
   }
 
   /** Schaltet im offenen Editor in den Einstellungen das Ausblenden der Originalknöpfe um. */
   async toggleHideOriginals(): Promise<void> {
-    await this.runCommand('Einstellungen …')
+    await this.openSettings()
     await this.editorPage(`
-      const option = content.document.querySelector('.settings .hide-originals');
+      const option = content.document.querySelector('.setd input[data-k="hideOriginalButtons"]');
       option.click();
       await new Promise((r) => setTimeout(r, 500));
-      option.closest('dialog').close();
+      content.document.querySelector('.setd [data-act="close"]').click();
     `)
   }
 

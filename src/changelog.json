@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.2.7",
+    "date": "2026-12-26",
+    "changes": [
+      "Der Dialog «Einstellungen» sieht jetzt in allen Linus-Add-ins gleich aus: links eine Seitenleiste mit Suchfeld, darunter je Add-in eine Gruppe mit ihren Abschnitten, rechts der gewählte Abschnitt. Ein Klick auf den Namen eines Add-ins klappt seine Abschnitte ein und wieder aus; das bleibt gemerkt. Die Suche findet Einstellungen aller installierten Linus-Add-ins.",
+      "Die Einstellungen des Editors stehen in den Abschnitten «Arbeitsweise», «Text», «Antworten und Senden» und «Bilder und Sicherung». «Auf einen anderen Computer übertragen» hat den eigenen Abschnitt «Übertragen»; die Version steht unter «Über».",
+      "Das Befehlsmenü (Ctrl+Shift+P) zeigt ohne Suchwort alle Befehle in einer Liste nach dem Alphabet, die Befehle der anderen Linus-Add-ins dazwischen statt am Ende. Beim Tippen steht weiterhin der beste Treffer zuoberst."
+    ]
+  },
+  {
     "version": "2.2.6",
     "date": "2026-12-26",
     "changes": [

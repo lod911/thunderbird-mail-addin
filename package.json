@@ -1,6 +1,6 @@
 {
   "name": "thunderbird-mail-addin",
-  "version": "2.2.6",
+  "version": "2.2.7",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -20,6 +20,7 @@
     "format": "biome check --write .",
     "copy-to-share": "npm run build && node --env-file-if-exists=.env.local scripts/copy-to-share.ts",
     "set-version": "node scripts/set-version.ts",
+    "sync-common": "node scripts/sync-common.ts",
     "pack-xpi": "npm run build && node scripts/pack-xpi.ts"
   },
   "devDependencies": {

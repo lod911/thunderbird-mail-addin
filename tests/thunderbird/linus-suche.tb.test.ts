@@ -10,7 +10,6 @@ import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
 const SEARCH_DIST = process.env.LINUS_SEARCH_DIST ?? ''
 const hasSearch = SEARCH_DIST !== '' && fs.existsSync(path.join(SEARCH_DIST, 'manifest.json'))
-const TAB = 'tab-search-addin@lod911'
 
 let tb: RunningThunderbird
 let mail: MailClient
@@ -29,30 +28,30 @@ describe.runIf(hasSearch)('Linus-Editor neben Linus-Suche', () => {
     await tb?.stop()
   })
 
-  it('zeigt Linus-Suche als eigene Lasche im Dialog «Einstellungen»', async () => {
-    await mail.runCommand('Einstellungen …')
+  it('zeigt Linus-Suche als eigene Gruppe im Dialog «Einstellungen»', async () => {
+    await mail.openSettings()
 
-    const shown = await mail.editorPage<{ tabs: string[]; text: string }>(`
+    const shown = await mail.editorPage<{ groups: string[]; text: string }>(`
       const doc = content.document;
-      for (let i = 0; i < 100 && !doc.getElementById('${TAB}'); i++) {
+      const TAB = '.setd [role="tab"][id^="settings-tab-search-"]';
+      for (let i = 0; i < 100 && !doc.querySelector(TAB); i++) {
         await new Promise((r) => setTimeout(r, 100));
       }
-      const tab = doc.getElementById('${TAB}');
-      if (!tab) throw new Error('Keine Lasche für Linus-Suche');
+      const tab = doc.querySelector(TAB);
+      if (!tab) throw new Error('Keine Gruppe für Linus-Suche');
       tab.click();
       await new Promise((r) => setTimeout(r, 300));
       const result = {
-        tabs: [...doc.querySelectorAll('[role="tab"]')].map((entry) => entry.textContent),
+        groups: [...doc.querySelectorAll('.setd button.grp')].map((entry) => entry.textContent),
         text: doc.getElementById('settings-panel').textContent,
       };
-      const buttons = [...doc.querySelectorAll('dialog[open] .answers button')];
-      buttons.find((button) => button.textContent === 'Schliessen').click();
+      doc.querySelector('.setd [data-act="close"]').click();
       await new Promise((r) => setTimeout(r, 200));
       return result;
     `)
 
-    expect(shown.tabs.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Suche'])
-    expect(shown.text).toContain('gehören zu Linus-Suche')
+    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Suche'])
+    expect(shown.text).toContain('gehören zum Add-in Linus-Suche')
   })
 
   it('zeigt im Befehlsmenü des Editors die vier Befehle von Linus-Suche', async () => {

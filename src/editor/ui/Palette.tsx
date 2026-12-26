@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { type Command, shortcutsOf } from '../../core/commands/registry'
 import { searchCommands } from '../../core/commands/search'
 import { formatShortcut } from '../../core/commands/shortcut'
+import { byTitle } from '../../core/commands/siblings'
 import type { App } from '../app'
 import { useDraggable } from './drag-dialog'
 import { Icon } from './Icon'
@@ -23,7 +24,7 @@ function siblingEntries(app: App): Entry[] {
   return app.siblingCommands.flatMap((group) =>
     group.commands.map((command) => ({
       command: {
-        id: `sibling:${group.id}:${command.id}`,
+        id: `sibling:${group.addonId}:${command.id}`,
         label: command.title,
         // Auch der Name des Add-ins findet seine Befehle
         keywords: [group.name, ...(command.keywords ?? [])],
@@ -36,7 +37,10 @@ function siblingEntries(app: App): Entry[] {
   )
 }
 
-/** Treffer: zuerst Befehle mit Parameter («tabelle 4x3»), dann die unscharfe Suche. */
+/**
+ * Ohne Suchwort: alle Befehle nach dem Alphabet, die eigenen und die der anderen Linus-Add-ins in
+ * einer Liste. Mit Suchwort: zuerst Befehle mit Parameter («tabelle 4x3»), dann der beste Treffer.
+ */
 export function paletteEntries(app: App, query: string): Entry[] {
   const commands = app.commands
     .all()
@@ -52,8 +56,7 @@ export function paletteEntries(app: App, query: string): Entry[] {
     isRelevant: ({ group }) => isInTable && group === 'table',
   }).map((command): Entry => foreign.get(command) ?? { command, label: command.label })
   if (query.trim()) return [...parsed, ...found].slice(0, MAX_RESULTS)
-  // Ohne Suchwort: die eigenen Befehle (gekürzt), danach immer alle der anderen Add-ins
-  return [...found.filter((entry) => !entry.origin).slice(0, MAX_RESULTS), ...foreign.values()]
+  return byTitle(found, (entry) => entry.label)
 }
 
 /** Befehlspalette: jede Funktion per Tastatur. */

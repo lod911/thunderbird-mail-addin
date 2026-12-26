@@ -47,7 +47,7 @@ describe('Einstellungen der anderen Linus-Add-ins lesen', () => {
     )
 
     expect(parsed).toEqual({
-      id: CALENDAR,
+      addonId: CALENDAR,
       name: 'Linus-Kalender',
       sections: [
         {

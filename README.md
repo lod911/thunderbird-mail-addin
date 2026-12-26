@@ -47,6 +47,14 @@ npm run test:tb       # Build, dann Tests im echten Thunderbird
 npm run pack-xpi      # Build und .xpi unter artifacts/
 ```
 
+### Einstellungen und Befehle anmelden
+
+Der Dialog «Einstellungen» (Seitenleiste links, je Linus-Add-in eine einklappbare Gruppe) und die Gespräche mit den anderen Linus-Add-ins kommen aus dem gemeinsamen Baustein `src/linus-common`. Das ist ein Abbild; das Original liegt in [Linus-Kalender](https://github.com/lod911/thunderbird-calendar-addin/tree/main/src/linus-common) und wird mit `npm run sync-common` geholt (Linus-Kalender als Nachbarordner). Das Abbild nie von Hand ändern: `scripts/sync-common.test.ts` meldet es.
+
+- **Eine Einstellung** wird in `src/core/settings/describe.ts` angemeldet. Sie erscheint im Dialog des Editors und in den Dialogen der anderen Linus-Add-ins.
+- **Ein Befehl des Editors** wird in `src/core/commands/registry.ts` bzw. den Dateien unter `src/editor/commands` angemeldet. Das Befehlsmenü (Ctrl+Shift+P) zeigt alle Befehle nach dem Alphabet, auch die der anderen Linus-Add-ins; beim Tippen steht der beste Treffer zuoberst.
+- **Ein Befehl für die anderen Linus-Add-ins** (geht ohne offenes Editor-Fenster) wird in `src/core/commands/shared.ts` angemeldet.
+
 - [Entwicklungsumgebung einrichten](docs/entwicklungsumgebung.md)
 - [Version veröffentlichen](docs/release.md)
 

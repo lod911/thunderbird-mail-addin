@@ -48,7 +48,7 @@ describe('Einstellungen der anderen Linus-Add-ins holen', () => {
 
     const groups = await loadSiblingSettings()
 
-    expect(groups.map(({ id, name }) => [id, name])).toEqual([
+    expect(groups.map(({ addonId, name }) => [addonId, name])).toEqual([
       [CALENDAR, 'Linus-Kalender'],
       [SEARCH, 'Linus-Suche'],
     ])

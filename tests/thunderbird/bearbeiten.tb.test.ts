@@ -55,12 +55,19 @@ describe('Bearbeiten im Editor', () => {
     await mail.openCompose('new')
     await mail.openEditor('button')
 
-    await mail.runCommand('Einstellungen')
+    await mail.openSettings()
+    await mail.editorPage(`
+      const doc = content.document;
+      doc.getElementById('settings-tab-about').click();
+      for (let i = 0; i < 100 && !doc.querySelector('.about .version'); i++) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    `)
 
     const installed = await tb.marionette.execute<string>(`
       return WebExtensionPolicy.getByID('mail-addin@lod911').extension.version;
     `)
-    expect(await mail.editorText('.settings .version')).toBe(`Version ${installed}`)
+    expect(await mail.editorText('.about .version')).toBe(`Version ${installed}`)
     await mail.screenshotEditor('einstellungen')
   })
 })

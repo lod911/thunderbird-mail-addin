@@ -20,7 +20,7 @@ describe('Befehle der anderen Linus-Add-ins lesen', () => {
     })
 
     expect(parsed).toEqual({
-      id: SEARCH,
+      addonId: SEARCH,
       name: 'Linus-Suche',
       commands: [
         {
@@ -41,12 +41,15 @@ describe('Befehle der anderen Linus-Add-ins lesen', () => {
     )
   })
 
-  it('lässt einzelne Befehle und Angaben weg, die nicht passen', () => {
+  it('lässt einzelne Befehle weg, die nicht passen', () => {
     const parsed = parseSiblingCommands(SEARCH, {
       commands: [
         { id: '', title: 'Ohne Kennung' },
         { id: 'ohne-titel' },
-        { id: 'ok', title: 'Bleibt', hint: 7, keys: ['Ctrl'], keywords: ['gut', 3, ''] },
+        { id: 'hinweis', title: 'Hinweis ist kein Text', hint: 7 },
+        { id: 'tasten', title: 'Kürzel ist kein Text', keys: ['Ctrl'] },
+        { id: 'woerter', title: 'Suchwörter passen nicht', keywords: ['gut', 3, ''] },
+        { id: 'ok', title: 'Bleibt', keywords: ['gut'] },
         { id: 'ok', title: 'Doppelte Kennung' },
         'kein Befehl',
         null,

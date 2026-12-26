@@ -10,36 +10,45 @@ import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
 const CALENDAR_DIST = process.env.LINUS_CALENDAR_DIST ?? ''
 const hasCalendar = CALENDAR_DIST !== '' && fs.existsSync(path.join(CALENDAR_DIST, 'manifest.json'))
-const TAB = 'tab-calendar-addin@lod911'
 
 let tb: RunningThunderbird
 let mail: MailClient
 
 interface Shown {
-  tabs: string[]
+  /** Die Gruppen der Seitenleiste: je Add-in eine */
+  groups: string[]
+  /** Die Abschnitte von Linus-Kalender */
   titles: string[]
   /** Erster Haken, der sich ändern lässt */
   check: { label: string; checked: boolean } | null
   text: string
 }
 
-/** Öffnet die Lasche von Linus-Kalender, sobald es sie gibt, und liest, was darin steht. */
+/**
+ * Öffnet die Abschnitte von Linus-Kalender, sobald es seine Gruppe gibt, bis einer einen Haken
+ * zeigt, der sich ändern lässt, und liest, was dort steht.
+ */
 const showCalendar = () =>
   mail.editorPage<Shown>(`
     const doc = content.document;
-    for (let i = 0; i < 100 && !doc.getElementById('${TAB}'); i++) {
+    const TABS = '.setd [role="tab"][id^="settings-tab-calendar-"]';
+    for (let i = 0; i < 100 && !doc.querySelector(TABS); i++) {
       await new Promise((r) => setTimeout(r, 100));
     }
-    const tab = doc.getElementById('${TAB}');
-    if (!tab) throw new Error('Keine Lasche für Linus-Kalender');
-    tab.click();
-    await new Promise((r) => setTimeout(r, 300));
+    const tabs = [...doc.querySelectorAll(TABS)];
+    if (tabs.length === 0) throw new Error('Keine Gruppe für Linus-Kalender');
     const panel = doc.getElementById('settings-panel');
-    const box = panel.querySelector('label.check input:not(:disabled)');
+    let box = null;
+    for (const tab of tabs) {
+      tab.click();
+      await new Promise((r) => setTimeout(r, 300));
+      box = panel.querySelector('label.chk input:not(:disabled)');
+      if (box) break;
+    }
     return {
-      tabs: [...doc.querySelectorAll('[role="tab"]')].map((entry) => entry.textContent),
-      titles: [...panel.querySelectorAll('h2')].map((entry) => entry.textContent),
-      check: box && { label: box.parentElement.textContent, checked: box.checked },
+      groups: [...doc.querySelectorAll('.setd button.grp')].map((entry) => entry.textContent),
+      titles: tabs.map((entry) => entry.textContent),
+      check: box && { label: box.closest('label').textContent, checked: box.checked },
       text: panel.textContent,
     };
   `)
@@ -49,7 +58,7 @@ const toggle = (label: string, expected: boolean) =>
   mail.editorPage<boolean>(`
     const doc = content.document;
     const find = () =>
-      [...doc.querySelectorAll('#settings-panel label.check')]
+      [...doc.querySelectorAll('#settings-panel label.chk')]
         .find((entry) => entry.textContent === ${JSON.stringify(label)})
         ?.querySelector('input');
     find().click();
@@ -60,11 +69,10 @@ const toggle = (label: string, expected: boolean) =>
     return false;
   `)
 
-const openSettings = () => mail.runCommand('Einstellungen …')
+const openSettings = () => mail.openSettings()
 const closeSettings = () =>
   mail.editorPage(`
-    const buttons = [...content.document.querySelectorAll('dialog[open] .answers button')];
-    buttons.find((button) => button.textContent === 'Schliessen').click();
+    content.document.querySelector('.setd [data-act="close"]').click();
     await new Promise((r) => setTimeout(r, 200));
   `)
 
@@ -83,12 +91,12 @@ describe.runIf(hasCalendar)('Zentrale Einstellungen mit Linus-Kalender', () => {
     await tb?.stop()
   })
 
-  it('zeigt Linus-Kalender als eigene Lasche neben den Einstellungen des Editors', async () => {
+  it('zeigt Linus-Kalender als eigene Gruppe unter den Einstellungen des Editors', async () => {
     const shown = await showCalendar()
 
-    expect(shown.tabs.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Kalender'])
+    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Kalender'])
     expect(shown.titles.length).toBeGreaterThan(0)
-    expect(shown.text).toContain('gehören zu Linus-Kalender')
+    expect(shown.text).toContain('gehören zum Add-in Linus-Kalender')
     expect(shown.check).not.toBeNull()
   })
 

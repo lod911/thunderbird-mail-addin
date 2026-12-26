@@ -18,23 +18,23 @@ beforeAll(async () => {
   await mail.setWorkMode('editorOnly')
   await mail.clickNewButton()
   expect(await mail.waitForEditor()).toBe(1)
-  await mail.runCommand('Einstellungen …')
+  await mail.openSettings()
 })
 afterAll(async () => {
   await tb?.stop()
 })
 
-/** Öffnet eine Lasche und liefert ihren Text, sobald `selector` darin steht. */
+/** Öffnet einen Abschnitt und liefert ihren Text, sobald `selector` darin steht. */
 const showTab = (id: string, selector: string) =>
   mail.editorPage<string>(`
     const doc = content.document;
-    doc.getElementById('tab-${id}').click();
+    doc.getElementById('settings-tab-${id}').click();
     for (let i = 0; i < 100; i++) {
       await new Promise((r) => setTimeout(r, 100));
       const panel = doc.getElementById('settings-panel');
       if (panel.querySelector('${selector}')) return panel.textContent;
     }
-    throw new Error('Lasche bleibt leer');
+    throw new Error('Abschnitt bleibt leer');
   `)
 
 it('zeigt den Change-Log bis zur installierten Version', async () => {
