@@ -112,7 +112,7 @@ export function describeSettings(settings: Settings): SettingSection[] {
         ),
         check(
           'autoFormat',
-          'Beim Tippen automatisch formatieren: «1. » und «- » am Zeilenanfang werden Listen, «->» wird zum Pfeil',
+          'Beim Tippen automatisch formatieren: «1. » und «- » am Zeilenanfang werden Listen, «->» wird zum Pfeil, «:)» zum Emoji',
         ),
       ],
     },

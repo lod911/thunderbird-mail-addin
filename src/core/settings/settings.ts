@@ -25,7 +25,7 @@ export interface Settings {
   paragraphSpacing: number
   /** Zeilenabstand des ganzen Texts: 'normal' (Standard der Schrift) oder ein Faktor */
   lineHeight: string
-  /** Beim Tippen «1. » und «- » zu Listen und «->» zum Pfeil machen */
+  /** Beim Tippen «1. » und «- » zu Listen, «->» zum Pfeil und «:)» zum Emoji machen */
   autoFormat: boolean
   /** Antwortkopf im Outlook-Stil beim Übernehmen */
   replyHeader: boolean

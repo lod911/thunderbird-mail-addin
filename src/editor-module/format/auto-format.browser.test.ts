@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { closeArea, openEditor } from '../../../tests/support/editing'
+import { EMOJI_GROUPS } from '../blocks/emojis'
 
 afterEach(closeArea)
 
@@ -84,11 +85,68 @@ describe('Automatische Formatierung beim Tippen (S9.7)', () => {
     expect(show()).toBe('<p>a -&gt;|b</p>')
   })
 
+  it.each([
+    [':)', '🙂'],
+    [':-)', '🙂'],
+    [';)', '😉'],
+    [';-)', '😉'],
+    [':D', '😀'],
+    [':(', '🙁'],
+    [':-(', '🙁'],
+    [':P', '😜'],
+    [':O', '😮'],
+    [':|', '😐'],
+    [':/', '😕'],
+    [":'(", '😢'],
+    [':*', '😘'],
+  ])('macht aus «%s» das Emoji %s aus dem Menü', async (typed, emoji) => {
+    const { show } = openEditor('<p>Danke|</p>')
+    await userEvent.keyboard(` ${typed}`)
+    expect(show().replace(/&nbsp;/g, ' ')).toBe(`<p>Danke ${emoji}|</p>`)
+    expect(EMOJI_GROUPS.flatMap((group) => group.emojis).map(({ char }) => char)).toContain(emoji)
+  })
+
+  it('ersetzt ein Smiley am Anfang des Absatzes und hinter Fettschrift mit Leerzeichen', async () => {
+    const start = openEditor('<p>|<br></p>')
+    await userEvent.keyboard(':)')
+    expect(start.show()).toBe('<p>🙂|</p>')
+
+    const bold = openEditor('<p><b>Danke </b>|</p>')
+    await userEvent.keyboard(':)')
+    expect(bold.root.textContent?.replace(/\u00a0/g, ' ')).toBe('Danke 🙂')
+  })
+
+  it('gibt mit Rückgängig das getippte Smiley zurück', async () => {
+    const { editor, show } = openEditor('<p>Danke|</p>')
+    await userEvent.keyboard(' :)')
+    editor.undo()
+    expect(show().replace(/&nbsp;/g, ' ')).toBe('<p>Danke :)|</p>')
+    await userEvent.keyboard(' ok')
+    expect(show().replace(/&nbsp;/g, ' ')).toBe('<p>Danke :) ok|</p>')
+  })
+
+  it('lässt Zeichenfolgen stehen, die nur wie ein Smiley aussehen', async () => {
+    const cases: [string, string][] = [
+      ['<p>(Beispiel|</p>', ':)'],
+      ['<p>siehe https|</p>', '://example.com'],
+      ['<p>Laufwerk C|</p>', ':/'],
+      ['<p>a|</p>', ' :-'],
+      ['<pre>a|</pre>', ' :)'],
+      ['<p><code>a|</code></p>', ' :)'],
+    ]
+    for (const [html, typed] of cases) {
+      const { root } = openEditor(html)
+      const before = root.textContent ?? ''
+      await userEvent.keyboard(typed)
+      expect(root.textContent?.replace(/\u00a0/g, ' ')).toBe(before + typed)
+    }
+  })
+
   it('lässt sich abschalten', async () => {
     const { root } = openEditor('<p>|<br></p>', { autoFormat: () => false })
-    await userEvent.keyboard('1. ->')
+    await userEvent.keyboard('1. -> :)')
     expect(root.querySelector('ol')).toBeNull()
-    expect(root.textContent?.replace(/\u00a0/g, ' ')).toBe('1. ->')
+    expect(root.textContent?.replace(/\u00a0/g, ' ')).toBe('1. -> :)')
   })
 
   it('lässt «->» in Code und Links stehen', async () => {

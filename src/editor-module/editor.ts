@@ -46,7 +46,7 @@ export interface EditorOptions {
   acceptsAllFiles?: boolean
   /** Tabelleninhalt aus der Zwischenablage; true = erledigt */
   onPasteTable?(editor: Editor, table: HTMLTableElement | string[][], own: boolean): boolean
-  /** Beim Tippen «1. » und «- » zu Listen und «->» zum Pfeil machen; ohne Angabe: ja */
+  /** Beim Tippen «1. » und «- » zu Listen, «->» zum Pfeil und «:)» zum Emoji machen; ohne Angabe: ja */
   autoFormat?(): boolean
 }
 
