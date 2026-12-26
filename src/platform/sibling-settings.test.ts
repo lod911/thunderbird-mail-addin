@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadSiblingSettings, setSiblingSetting } from './sibling-settings'
+import { loadSiblingAbout, loadSiblingSettings, setSiblingSetting } from './sibling-settings'
 
 const CALENDAR = 'calendar-addin@lod911'
 const SEARCH = 'search-addin@lod911'
@@ -69,6 +69,33 @@ describe('Einstellungen der anderen Linus-Add-ins holen', () => {
       [CALENDAR, { type: 'setSetting', key: 'weeks', value: true }],
     ])
     expect(group?.sections[0]?.fields[0]?.value).toBe(true)
+  })
+
+  it('fragt für «Über» das Add-in nach seiner Beschreibung', async () => {
+    sendMessage.mockResolvedValue({
+      name: 'Linus-Kalender',
+      version: '1.7.0',
+      changelog: [],
+      newer: 'kaputt',
+    })
+
+    expect(await loadSiblingAbout(CALENDAR)).toMatchObject({
+      name: 'Linus-Kalender',
+      version: '1.7.0',
+      newer: null,
+    })
+    expect(sendMessage.mock.calls).toEqual([[CALENDAR, { type: 'about' }]])
+  })
+
+  it('hat für «Über» nichts, wenn das Add-in fehlt, schweigt oder kein Linus-Add-in ist', async () => {
+    sendMessage.mockRejectedValue(new Error('Could not establish connection'))
+    expect(await loadSiblingAbout(CALENDAR)).toBeNull()
+    sendMessage.mockReset().mockResolvedValue(undefined)
+    expect(await loadSiblingAbout(CALENDAR)).toBeNull()
+    sendMessage.mockReset()
+    expect(await loadSiblingAbout('fremd@example.com')).toBeNull()
+    expect(await loadSiblingAbout('mail-addin@lod911')).toBeNull()
+    expect(sendMessage).not.toHaveBeenCalled()
   })
 
   it('liefert nichts, wenn das Add-in nicht mehr antwortet', async () => {

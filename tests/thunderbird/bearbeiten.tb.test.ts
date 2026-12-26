@@ -59,15 +59,16 @@ describe('Bearbeiten im Editor', () => {
     await mail.editorPage(`
       const doc = content.document;
       doc.getElementById('settings-tab-about').click();
-      for (let i = 0; i < 100 && !doc.querySelector('.about .version'); i++) {
+      for (let i = 0; i < 100 && !doc.querySelector('.abt .ver'); i++) {
         await new Promise((r) => setTimeout(r, 100));
+        doc.getElementById('about-tab-about')?.click();
       }
     `)
 
     const installed = await tb.marionette.execute<string>(`
       return WebExtensionPolicy.getByID('mail-addin@lod911').extension.version;
     `)
-    expect(await mail.editorText('.about .version')).toBe(`Version ${installed}`)
+    expect(await mail.editorText('.abt .ver')).toBe(`Version ${installed}`)
     await mail.screenshotEditor('einstellungen')
   })
 })

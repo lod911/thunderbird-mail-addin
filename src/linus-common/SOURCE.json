@@ -2,7 +2,7 @@
   "name": "linus-common",
   "source": "https://github.com/lod911/thunderbird-calendar-addin",
   "path": "src/linus-common",
-  "version": "1.0.0",
-  "files": 9,
-  "sha256": "4751db7609f8b5ade73464bd2f31b3cecb042a10d94a047fb75e8562e46d2e0f"
+  "version": "1.1.0",
+  "files": 11,
+  "sha256": "a85721148b4d130937abbbb5bef2b750017dd74270d1f8a3c76c6fc81d6e46a0"
 }

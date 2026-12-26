@@ -32,7 +32,7 @@ Das Add-in greift tief in Thunderbird ein (eigene Experimente, `experiment_apis`
 Das Add-in arbeitet lokal. Es gibt zwei Zugriffe ins Netz, beide auf GitHub und ohne Angaben zu dir oder deinen Mails:
 
 - Thunderbird fragt für das automatische Update nach `updates.json` am neuesten Release.
-- Die Lasche «Change-Log» in den Einstellungen liest beim Öffnen die Liste der Releases.
+- Die Lasche «Change-Log» in den Einstellungen unter «Über» liest beim Öffnen die Liste der Releases.
 
 ## Entwickeln
 
@@ -52,6 +52,7 @@ npm run pack-xpi      # Build und .xpi unter artifacts/
 Der Dialog «Einstellungen» (Seitenleiste links, je Linus-Add-in eine einklappbare Gruppe) und die Gespräche mit den anderen Linus-Add-ins kommen aus dem gemeinsamen Baustein `src/linus-common`. Das ist ein Abbild; das Original liegt in [Linus-Kalender](https://github.com/lod911/thunderbird-calendar-addin/tree/main/src/linus-common) und wird mit `npm run sync-common` geholt (Linus-Kalender als Nachbarordner). Das Abbild nie von Hand ändern: `scripts/sync-common.test.ts` meldet es.
 
 - **Eine Einstellung** wird in `src/core/settings/describe.ts` angemeldet. Sie erscheint im Dialog des Editors und in den Dialogen der anderen Linus-Add-ins.
+- **Was unter «Über» steht** (Change-Log, Pakete, Vermerk, Lizenz), trägt `src/platform/about.ts` zusammen: für den eigenen Dialog und, auf die Frage `{ type: 'about' }`, für die Dialoge der anderen Linus-Add-ins. Jede Gruppe im Dialog endet mit dem einen Eintrag «Über»; darin stehen die Laschen «Change-Log», «3rd-Party Libraries» und «Über».
 - **Ein Befehl des Editors** wird in `src/core/commands/registry.ts` bzw. den Dateien unter `src/editor/commands` angemeldet. Das Befehlsmenü (Ctrl+Shift+P) zeigt alle Befehle nach dem Alphabet, auch die der anderen Linus-Add-ins; beim Tippen steht der beste Treffer zuoberst.
 - **Ein Befehl für die anderen Linus-Add-ins** (geht ohne offenes Editor-Fenster) wird in `src/core/commands/shared.ts` angemeldet.
 

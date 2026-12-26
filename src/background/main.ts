@@ -1,5 +1,6 @@
 import { parseSettings } from '../core/settings/settings'
 import { EDITOR_MENU } from '../editor/context-menu'
+import { hostAbout } from '../platform/about'
 import { hostCalendarBridge } from '../platform/calendar-bridge'
 import {
   type BeforeSendDecision,
@@ -113,6 +114,8 @@ const respondInEditor = (kind: ResponseKind, messageId: number) => {
   )
 }
 onRespond(respondInEditor)
+// Was die anderen Linus-Add-ins unter «Über» in der Gruppe von Linus-Mail zeigen
+hostAbout()
 hostCalendarBridge({
   respond: respondInEditor,
   newMail: () => {

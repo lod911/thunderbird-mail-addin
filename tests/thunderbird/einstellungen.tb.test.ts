@@ -24,35 +24,37 @@ afterAll(async () => {
   await tb?.stop()
 })
 
-/** Öffnet einen Abschnitt und liefert ihren Text, sobald `selector` darin steht. */
+/** Öffnet unter «Über» eine der drei Laschen und liefert ihren Text, sobald `selector` darin steht. */
 const showTab = (id: string, selector: string) =>
   mail.editorPage<string>(`
     const doc = content.document;
-    doc.getElementById('settings-tab-${id}').click();
+    doc.getElementById('settings-tab-about').click();
     for (let i = 0; i < 100; i++) {
       await new Promise((r) => setTimeout(r, 100));
-      const panel = doc.getElementById('settings-panel');
-      if (panel.querySelector('${selector}')) return panel.textContent;
+      const inner = doc.getElementById('about-tab-${id}');
+      if (inner && inner.getAttribute('aria-selected') !== 'true') inner.click();
+      const panel = doc.getElementById('about-panel');
+      if (inner && panel && panel.querySelector('${selector}')) return panel.textContent;
     }
     throw new Error('Abschnitt bleibt leer');
   `)
 
 it('zeigt den Change-Log bis zur installierten Version', async () => {
-  const text = await showTab('changelog', '.changelog-entry')
+  const text = await showTab('changelog', '.clog')
   expect(text).toContain(`Installiert: Version ${VERSION}`)
   expect(text).toContain('Erste vollständige Version')
   await mail.screenshotEditor('einstellungen-change-log')
 })
 
 it('zeigt die verwendeten Bibliotheken', async () => {
-  const text = await showTab('libraries', '.libraries a')
+  const text = await showTab('libraries', '.libs a')
   expect(text).toContain('pdfjs-dist')
   expect(text).toContain('vitest')
   await mail.screenshotEditor('einstellungen-libraries')
 })
 
 it('zeigt Urhebervermerk und Lizenz aus dem Paket', async () => {
-  const text = await showTab('about', '.legal-text')
+  const text = await showTab('about', '.legal')
   expect(text).toContain(`Version ${VERSION}`)
   expect(text).toContain('Copyright (C) 2026 Li.O.')
   expect(text).toContain('GNU GENERAL PUBLIC LICENSE')
@@ -61,7 +63,7 @@ it('zeigt Urhebervermerk und Lizenz aus dem Paket', async () => {
 
 // Die zwei letzten brauchen das Internet, darum nur auf Wunsch wie update-lokal
 it.skipIf(!process.env.TB_UPDATE_LOCAL)('liest den veröffentlichten Change-Log', async () => {
-  await showTab('changelog', '.changelog-entry')
+  await showTab('changelog', '.clog')
   await expect
     .poll(() => mail.editorText('#settings-panel [role="status"]'), { timeout: 15_000 })
     .toBe('Du hast die neueste Version.')

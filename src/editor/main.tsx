@@ -48,7 +48,11 @@ import { requestClipboard } from '../platform/permissions'
 import { loadPublishedChangelog } from '../platform/published-changelog'
 import { getAddonVersion } from '../platform/runtime'
 import { loadSiblingCommands, runSiblingCommand } from '../platform/sibling-commands'
-import { loadSiblingSettings, setSiblingSetting } from '../platform/sibling-settings'
+import {
+  loadSiblingAbout,
+  loadSiblingSettings,
+  setSiblingSetting,
+} from '../platform/sibling-settings'
 import {
   liveSnapshotIds,
   loadStoredSettings,
@@ -471,7 +475,11 @@ async function start(root: HTMLElement): Promise<void> {
           return ''
         }),
       requestClipboard,
-      siblingSettings: { load: loadSiblingSettings, set: setSiblingSetting },
+      siblingSettings: {
+        load: loadSiblingSettings,
+        set: setSiblingSetting,
+        about: loadSiblingAbout,
+      },
       siblingCommands: { load: loadSiblingCommands, run: runSiblingCommand },
       ...(target.purpose !== 'signature' && {
         findTime: async () =>

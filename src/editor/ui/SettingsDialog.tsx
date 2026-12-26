@@ -1,9 +1,8 @@
 // Der Dialog «Einstellungen» ist der gemeinsame Baustein aller Linus-Add-ins
 // (`src/linus-common`). Hier steht nur, was Linus-Mail dazugibt: die eigenen Einstellungen, wie
-// `core/settings/describe.ts` sie beschreibt, das Übertragen auf einen anderen Computer und die
-// Abschnitte «Change-Log», «3rd-Party Libraries» und «Über». Geladen wird diese Datei erst beim
-// Öffnen der Einstellungen (`dialogs.tsx`); die Stile des Dialogs bringt das Startpaket mit.
-import type { ComponentType } from 'preact'
+// `core/settings/describe.ts` sie beschreibt, das Übertragen auf einen anderen Computer und was
+// es unter «Über» von sich sagt (`platform/about.ts`). Geladen wird diese Datei erst beim Öffnen
+// der Einstellungen (`dialogs.tsx`); die Stile des Dialogs bringt das Startpaket mit.
 import { createContext } from 'preact'
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { describeSettings, withSetting } from '../../core/settings/describe'
@@ -114,32 +113,9 @@ function TransferSection() {
   )
 }
 
-/** Die Laschen aus `editor/about` brauchen den Editor; erst beim Öffnen geladen */
-const about =
-  (load: () => Promise<{ default: ComponentType<{ app: App }> }>): ExtraSection['load'] =>
-  async () => {
-    const { default: View } = await load()
-    function AboutSection() {
-      const app = useHost()
-      return (
-        <div class="about">
-          <View app={app} />
-        </div>
-      )
-    }
-    return { default: AboutSection }
-  }
-
-// Wie in Linus-Kalender und Linus-Suche: dieselben drei Abschnitte am Ende, davor das Eigene
+// Nur was Linus-Mail allein hat; «Über» steht in jedem Linus-Add-in am Ende der Gruppe
 const EXTRAS: ExtraSection[] = [
   { id: 'transfer', title: 'Übertragen', load: async () => ({ default: TransferSection }) },
-  { id: 'changelog', title: 'Change-Log', load: about(() => import('../about/ChangelogTab')) },
-  {
-    id: 'libraries',
-    title: '3rd-Party Libraries',
-    load: about(() => import('../about/LibrariesTab')),
-  },
-  { id: 'about', title: 'Über', load: about(() => import('../about/AboutTab')) },
 ]
 
 export function SettingsDialog({ app }: { app: App }) {
@@ -151,8 +127,20 @@ export function SettingsDialog({ app }: { app: App }) {
       settings: async (addonId) => (await all).find((group) => group.addonId === addonId) ?? null,
       setSetting: async (addonId, key, value) =>
         (await service?.set(addonId, key, value).catch(() => null)) ?? null,
+      about: async (addonId) => (await service?.about?.(addonId).catch(() => null)) ?? null,
     }
   }, [service])
+  // Erst beim Öffnen von «Über» geholt: Change-Log, Pakete und Lizenz gehören nicht in den Start
+  const describeSelf = useMemo(
+    () => async () => {
+      const { describeAbout } = await import('../../platform/about')
+      return describeAbout({
+        version: app.version,
+        loadPublished: () => app.services.loadPublishedChangelog(),
+      })
+    },
+    [app],
+  )
 
   // Wie bei jedem Dialog des Editors: Danach steht der Cursor wieder im Text
   useEffect(() => () => void requestAnimationFrame(() => app.editor?.focus()), [app])
@@ -170,8 +158,10 @@ export function SettingsDialog({ app }: { app: App }) {
             if (changed) app.changeSettings({ [name]: changed[name] })
           },
           extras: EXTRAS,
+          about: describeSelf,
         }}
         siblings={siblings}
+        openLink={(url) => app.services.openLink(url)}
         siblingHint={(_, name) =>
           `Diese Einstellungen gehören zum Add-in ${name} und gelten sofort.`
         }

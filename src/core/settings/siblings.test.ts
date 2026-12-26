@@ -134,7 +134,8 @@ describe('Einstellungen der anderen Linus-Add-ins lesen', () => {
   it('verwirft eine Antwort ohne brauchbaren Inhalt und Antworten von Unbekannten', () => {
     expect(parseSiblingSettings(CALENDAR, undefined)).toBeNull()
     expect(parseSiblingSettings(CALENDAR, { sections: 'nein' })).toBeNull()
-    expect(parseSiblingSettings(CALENDAR, answer([]))).toBeNull()
+    // Ohne Einstellungen ist das Add-in trotzdem da: Seine Gruppe zeigt dann nur «Über»
+    expect(parseSiblingSettings(CALENDAR, answer([]))?.sections).toEqual([])
     expect(
       parseSiblingSettings(
         'fremd@example.com',

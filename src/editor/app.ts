@@ -13,6 +13,7 @@ import type { InlineFormat } from '../editor-module/format/inline-format'
 import { type CellContext, cellContext, pasteTable } from '../editor-module/table/cell-selection'
 import { type BorderLine, DEFAULT_LINE } from '../editor-module/table/cell-style'
 import { DEFAULT_LAYOUT, TABLE_LAYOUTS, type TableLayout } from '../editor-module/table/layouts'
+import type { LinusAbout } from '../linus-common/about'
 import type { OpenedAs } from '../platform/attachment-viewer'
 import type { SendTime } from '../platform/compose'
 import type { AttachmentState } from './attachment-state'
@@ -169,6 +170,8 @@ export interface AppServices {
   siblingSettings?: {
     load(): Promise<SiblingSettings[]>
     set(id: string, key: string, value: string | boolean): Promise<SiblingSettings | null>
+    /** Was das Add-in unter «Über» von sich sagt; `null`: Es beschreibt sich nicht */
+    about?(id: string): Promise<LinusAbout | null>
   }
   /** Meldet jede Änderung; sichert den Zwischenstand */
   contentChanged(html: string): void
