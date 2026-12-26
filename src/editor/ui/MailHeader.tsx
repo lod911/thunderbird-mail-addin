@@ -362,6 +362,10 @@ function RecipientChip({ recipient, isTabStop, onEdit, onRemove, onKeyDown }: Re
   const isInvalid = !isList && !isValidEmail(recipient.email)
   const label = isList ? recipient.name : recipient.name || recipient.email
   const address = isList ? recipient.name : formatRecipient(recipient)
+  // Gezeigt wird die ganze Angabe «Name <adresse>»; die Adresse steht etwas zurückhaltender da
+  const cut = !isList && recipient.name ? address.lastIndexOf(' <') : -1
+  const shownName = cut === -1 ? address : address.slice(0, cut)
+  const shownAddress = cut === -1 ? '' : address.slice(cut)
   const kind = isList ? 'Verteilerliste' : isInvalid ? 'ungültige Adresse' : null
   const tooltip = isList ? 'Verteilerliste: ' : isInvalid ? 'Ungültige Adresse: ' : ''
 
@@ -371,7 +375,7 @@ function RecipientChip({ recipient, isTabStop, onEdit, onRemove, onKeyDown }: Re
         type="button"
         class="recipient-name"
         title={tooltip + address}
-        aria-label={kind ? `${label}, ${kind}` : label}
+        aria-label={kind ? `${label}, ${kind}` : address}
         aria-keyshortcuts={isList ? 'Delete' : 'Enter Delete'}
         tabIndex={isTabStop ? 0 : -1}
         onDblClick={onEdit}
@@ -387,7 +391,10 @@ function RecipientChip({ recipient, isTabStop, onEdit, onRemove, onKeyDown }: Re
           </span>
         )}
         {isList && <span class="recipient-kind">Liste</span>}
-        <span class="recipient-label">{label}</span>
+        <span class="recipient-label">
+          {shownName}
+          {shownAddress && <span class="recipient-address">{shownAddress}</span>}
+        </span>
       </button>
       <button
         type="button"

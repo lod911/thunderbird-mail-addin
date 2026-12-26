@@ -86,9 +86,9 @@ describe('Menü «Optionen»', () => {
 
   it('lässt sich ganz mit der Tastatur bedienen', async () => {
     const { button, mailHeader, container } = await open()
-    const [sender] = container.querySelectorAll<HTMLElement>('.mail-header select')
-    sender?.focus()
-    await press('{Tab}')
+    // Tab vorwärts überspringt den Knopf (S9.11); rückwärts ist er erreichbar
+    container.querySelector<HTMLElement>('.recipients input')?.focus()
+    await press('{Shift>}{Tab}{/Shift}')
     expect(document.activeElement).toBe(button)
 
     await press('{Enter}')

@@ -94,7 +94,12 @@ describe('MailHeader', () => {
     mount({ identityId: 'id2', to: [ANNA, BEAT], subject: 'Hallo' })
 
     expect(control('Absender').value).toBe('id2')
-    expect(button('Anna Muster').title).toBe('Anna Muster <anna@example.com>')
+    // Name und Adresse stehen da, nicht nur der Name (S9.12)
+    expect(button('Anna Muster <anna@example.com>').textContent).toBe(
+      'Anna Muster <anna@example.com>',
+    )
+    expect(button('Anna Muster <anna@example.com>').title).toBe('Anna Muster <anna@example.com>')
+    expect(button('beat@example.com').textContent).toBe('beat@example.com')
     expect(button('beat@example.com').title).toBe('beat@example.com')
     expect(control('Betreff').value).toBe('Hallo')
   })
@@ -336,7 +341,7 @@ describe('MailHeader', () => {
       await type('An', '{ArrowLeft}')
       expect(document.activeElement).toBe(button('Team, Verteilerliste'))
       await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
-      expect(document.activeElement).toBe(button('Anna Muster'))
+      expect(document.activeElement).toBe(button('Anna Muster <anna@example.com>'))
 
       await userEvent.keyboard('{Delete}')
       expect(fields.to).toEqual([BEAT, TEAM])

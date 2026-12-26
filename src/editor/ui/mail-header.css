@@ -106,6 +106,10 @@
   white-space: nowrap;
 }
 
+.recipient-address {
+  color: var(--text-muted);
+}
+
 .recipient-mark {
   display: flex;
   color: var(--danger);
