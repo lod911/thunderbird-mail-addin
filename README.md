@@ -11,6 +11,8 @@ Der Linus-Editor ist ein eigenes Fenster zum Schreiben, Antworten und Weiterleit
 - **Befehlspalette**: jede Funktion per Tastatur suchen, deutsch oder englisch
 - **HTML-Ansicht**, allein oder neben der normalen Ansicht
 - **Kopfbereich** mit Absender, Empfängern, Betreff und Anhängen direkt im Editor
+- **Im Text suchen** mit Ctrl+F, im eigenen Text und in der Original-Mail
+- **Automatische Formatierung** beim Tippen: «1. » und «- » beginnen eine Liste, «->» wird zum Pfeil
 - Zwei Arbeitsweisen: «Nur Editor» oder «Editor und Thunderbird-Fenster»
 
 ## Voraussetzungen

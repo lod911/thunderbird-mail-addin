@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.2.5",
+    "date": "2026-12-26",
+    "changes": [
+      "Neu: Mit Ctrl+F im Text der Mail suchen, im eigenen Text und in der Original-Mail. Enter oder F3 geht zum nächsten Treffer, Esc schliesst.",
+      "Tab führt aus dem Kopfbereich direkt in den Text: Absender, An, Betreff, Mailtext. Die Knöpfe dazwischen und die Formatierungsleiste überspringt Tab; mit Umschalt+Tab und der Maus bleiben sie erreichbar.",
+      "Empfänger in «An», «Cc» und «Bcc» zeigen Anzeigename und Adresse, zum Beispiel «Anna Muster <anna@example.com>».",
+      "Automatische Formatierung beim Tippen: «1. » oder «- » am Anfang eines Absatzes beginnt eine Liste (sie zählt ab der getippten Zahl), «->» wird zum Pfeil. Ctrl+Z gibt den getippten Text zurück. Abschaltbar in den Einstellungen unter «Text».",
+      "Abstände: Listen halten denselben Abstand wie Absätze (Einstellung «Abstand nach einem Absatz»). Mit «Keiner» steht eine Liste ohne Lücke zwischen den Absätzen, und die gesendete Mail hat dieselben Abstände wie der Editor.",
+      "Neue Einstellung «Zeilenabstand» unter «Text»."
+    ]
+  },
+  {
     "version": "2.2.4",
     "date": "2026-12-25",
     "changes": [
