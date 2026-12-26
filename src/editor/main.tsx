@@ -47,6 +47,7 @@ import { loadMailHeader } from '../platform/messages'
 import { requestClipboard } from '../platform/permissions'
 import { loadPublishedChangelog } from '../platform/published-changelog'
 import { getAddonVersion } from '../platform/runtime'
+import { loadSiblingSettings, setSiblingSetting } from '../platform/sibling-settings'
 import {
   liveSnapshotIds,
   loadStoredSettings,
@@ -469,6 +470,7 @@ async function start(root: HTMLElement): Promise<void> {
           return ''
         }),
       requestClipboard,
+      siblingSettings: { load: loadSiblingSettings, set: setSiblingSetting },
       ...(target.purpose !== 'signature' && {
         findTime: async () =>
           requestFindTime(await currentWindowId(), mailHeader?.fields.subject ?? subject),

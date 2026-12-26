@@ -1,12 +1,18 @@
-// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Keinem anderen Add-in
-// wird geantwortet. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail; der
-// Kalender macht dann ohne Linus-Mail weiter.
+// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach den Einstellungen
+// darf jedes Linus-Add-in fragen (Einstellungs-Gespräch, siehe `core/settings/siblings`), alles
+// andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
+// der Kalender macht dann ohne Linus-Mail weiter.
 import { describeSettings, withSetting } from '../core/settings/describe'
 import type { Settings } from '../core/settings/settings'
+import { LINUS_ADDONS, siblingsOf } from '../core/settings/siblings'
 import { RESPONSE_KINDS, type ResponseKind } from './respond'
 import { getAddonVersion } from './runtime'
 
 export const LINUS_CALENDAR_ID = 'calendar-addin@lod911'
+const OWN_ID = 'mail-addin@lod911'
+/** Unter diesem Namen steht die Gruppe im Dialog «Einstellungen» der anderen Add-ins */
+const OWN_NAME = LINUS_ADDONS.find(({ id }) => id === OWN_ID)?.name ?? ''
+const SIBLING_IDS = new Set(siblingsOf(OWN_ID).map(({ id }) => id))
 
 export interface CalendarBridgeHost {
   /** «Antworten» usw. im Editor öffnen */
@@ -52,7 +58,11 @@ async function setSetting(request: Request, host: CalendarBridgeHost) {
   const settings = await host.loadSettings()
   const changed = withSetting(settings, request.key, request.value)
   if (changed) await host.saveSettings(changed)
-  return { changed: changed !== null, sections: describeSettings(changed ?? settings) }
+  return {
+    name: OWN_NAME,
+    changed: changed !== null,
+    sections: describeSettings(changed ?? settings),
+  }
 }
 
 /**
@@ -88,20 +98,25 @@ export function onInsertTable(editorWindowId: number, insert: (html: string) => 
   })
 }
 
-/** Hintergrund: beantwortet die Fragen von Linus-Kalender. */
+/** Hintergrund: beantwortet die Fragen von Linus-Kalender und der anderen Linus-Add-ins. */
 export function hostCalendarBridge(host: CalendarBridgeHost): void {
   messenger.runtime.onMessageExternal.addListener((message: unknown, sender) => {
-    if (sender.id !== LINUS_CALENDAR_ID) return undefined
+    if (!sender.id || !SIBLING_IDS.has(sender.id)) return undefined
     const request = (message ?? {}) as Request
+    switch (request.type) {
+      case 'settings':
+        return host
+          .loadSettings()
+          .then((settings) => ({ name: OWN_NAME, sections: describeSettings(settings) }))
+      case 'setSetting':
+        return setSetting(request, host)
+    }
+    if (sender.id !== LINUS_CALENDAR_ID) return undefined
     switch (request.type) {
       case 'ping':
         return Promise.resolve({ version: getAddonVersion() })
       case 'respond':
         return respond(request, host)
-      case 'settings':
-        return host.loadSettings().then((settings) => ({ sections: describeSettings(settings) }))
-      case 'setSetting':
-        return setSetting(request, host)
     }
     return undefined
   })

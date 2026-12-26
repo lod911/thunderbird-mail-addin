@@ -128,6 +128,7 @@ describe('«respond»: Antworten und Weiterleiten im Editor', () => {
 
 describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus-Kalender', () => {
   interface Described {
+    name?: string
     changed?: boolean
     sections: { id: string; title: string; fields: { key: string; value: unknown }[] }[]
   }
@@ -145,6 +146,26 @@ describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus
     ])
     expect(shown(answer, 'font')).toBe('Arial')
     expect(saveSettings).not.toHaveBeenCalled()
+    // Unter diesem Namen steht die Gruppe im Dialog der anderen Add-ins
+    expect(answer.name).toBe('Linus-Editor')
+  })
+
+  it('gibt jedem Linus-Add-in Auskunft über die Einstellungen, alles andere nur Linus-Kalender', async () => {
+    for (const id of ['search-addin@lod911', 'mail-viewer-addin@lod911']) {
+      expect(shown((await ask({ type: 'settings' }, id)) as Described, 'font')).toBe('Arial')
+      expect(ask({ type: 'ping' }, id)).toBeUndefined()
+      expect(
+        ask({ type: 'respond', kind: 'reply', messageId: 4, headerMessageId: 'a@example.com' }, id),
+      ).toBeUndefined()
+    }
+    const answer = (await ask(
+      { type: 'setSetting', key: 'replyHeader', value: false },
+      'search-addin@lod911',
+    )) as Described
+    expect(answer.changed).toBe(true)
+    expect(answer.name).toBe('Linus-Editor')
+    expect(stored.replyHeader).toBe(false)
+    expect(respond).not.toHaveBeenCalled()
   })
 
   it('ändert ein Feld, speichert und beschreibt den neuen Stand', async () => {

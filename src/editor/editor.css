@@ -1437,6 +1437,7 @@ button:disabled {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -1557,6 +1558,15 @@ button:disabled {
 .settings .version {
   margin: 16px 0 0;
   user-select: text;
+}
+
+/* Farbe aus den Einstellungen eines anderen Linus-Add-ins */
+.settings .color-field {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 /* Eigenes Fenster der Senden-Prüfung */

@@ -70,12 +70,15 @@ export interface StartOptions {
   profileDir?: string
   /** Weitere Angaben auf der Befehlszeile, etwa ein Mail-Link */
   args?: readonly string[]
+  /** Ordner weiterer Add-ins, die daneben temporär geladen werden, z. B. ein Build von Linus-Kalender */
+  extraAddons?: readonly string[]
 }
 
 export async function startThunderbird({
   loadDevBuild = true,
   profileDir: existingProfile,
   args = [],
+  extraAddons = [],
 }: StartOptions = {}): Promise<RunningThunderbird> {
   if (loadDevBuild && !fs.existsSync(path.join(ADDON_DIR, 'manifest.json'))) {
     throw new Error('dist/manifest.json fehlt – zuerst «npm run build» ausführen.')
@@ -125,6 +128,9 @@ export async function startThunderbird({
     marionette = await Marionette.connect(port, 60_000)
     if (loadDevBuild) {
       await marionette.send('Addon:Install', { path: ADDON_DIR, temporary: true })
+    }
+    for (const addonDir of extraAddons) {
+      await marionette.send('Addon:Install', { path: addonDir, temporary: true })
     }
     await marionette.setContext('chrome')
     // Der Snap setzt TMPDIR fest auf ~/Downloads/thunderbird.tmp, für alle Instanzen gleich. Beim

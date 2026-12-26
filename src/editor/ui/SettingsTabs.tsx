@@ -1,7 +1,9 @@
 import type { ComponentType, TargetedKeyboardEvent } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useCallback, useEffect, useState } from 'preact/hooks'
+import type { SiblingSettings } from '../../core/settings/siblings'
 import type { App } from '../app'
 import { SettingsView } from './SettingsView'
+import { SiblingSettingsView } from './SiblingSettingsView'
 
 type TabView = ComponentType<{ app: App }>
 
@@ -10,18 +12,49 @@ interface Tab {
   label: string
   /** Erst beim Öffnen geladen: Der Editor startet ohne diese Laschen */
   load?: () => Promise<{ default: TabView }>
+  /** Lasche eines anderen Linus-Add-ins mit dessen Einstellungen */
+  group?: SiblingSettings
 }
 
-const TABS: readonly Tab[] = [
-  { id: 'general', label: 'Allgemein' },
+const ABOUT_TABS: readonly Tab[] = [
   { id: 'changelog', label: 'Change-Log', load: () => import('../about/ChangelogTab') },
   { id: 'libraries', label: '3rd-Party Libraries', load: () => import('../about/LibrariesTab') },
   { id: 'about', label: 'Über', load: () => import('../about/AboutTab') },
 ]
 
-/** Inhalt des Dialogs «Einstellungen» mit seinen Laschen. */
+/**
+ * Inhalt des Dialogs «Einstellungen» mit seinen Laschen. Jedes andere Linus-Add-in, das antwortet,
+ * bekommt eine eigene Lasche gleich nach den eigenen Einstellungen.
+ */
 export function SettingsTabs({ app }: { app: App }) {
-  const [selected, setSelected] = useState(0)
+  const [selectedId, setSelectedId] = useState('general')
+  const [groups, setGroups] = useState<SiblingSettings[]>([])
+  const service = app.services.siblingSettings
+  const reload = useCallback(() => {
+    service?.load().then(setGroups, () => setGroups([]))
+  }, [service])
+  useEffect(reload, [reload])
+
+  const TABS: Tab[] = [
+    { id: 'general', label: groups.length > 0 ? 'Linus-Editor' : 'Allgemein' },
+    ...groups.map((group) => ({ id: group.id, label: group.name, group })),
+    ...ABOUT_TABS,
+  ]
+  // Ein Add-in, das nicht mehr antwortet, verliert seine Lasche: zurück zu den eigenen
+  const selected = Math.max(
+    0,
+    TABS.findIndex(({ id }) => id === selectedId),
+  )
+  const setSelected = (index: number) => setSelectedId(TABS[index]?.id ?? 'general')
+  const change = (group: SiblingSettings, key: string, value: string | boolean) => {
+    service?.set(group.id, key, value).then(
+      (answer) => {
+        if (!answer) return reload()
+        setGroups((before) => before.map((entry) => (entry.id === answer.id ? answer : entry)))
+      },
+      () => reload(),
+    )
+  }
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
     const target = {
       ArrowRight: (selected + 1) % TABS.length,
@@ -55,7 +88,17 @@ export function SettingsTabs({ app }: { app: App }) {
         ))}
       </div>
       <div id="settings-panel" class="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab.id}`}>
-        {tab.load ? <LazyTab key={tab.id} app={app} load={tab.load} /> : <SettingsView app={app} />}
+        {tab.load ? (
+          <LazyTab key={tab.id} app={app} load={tab.load} />
+        ) : tab.group ? (
+          <SiblingSettingsView
+            key={tab.id}
+            group={tab.group}
+            onChange={(key, value) => change(tab.group as SiblingSettings, key, value)}
+          />
+        ) : (
+          <SettingsView app={app} />
+        )}
       </div>
     </>
   )

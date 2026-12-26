@@ -6,6 +6,7 @@ import type { DraftSnapshot } from '../core/content/snapshots'
 import { findProblems, fixProblems, type HtmlFinding } from '../core/html/findings'
 import type { Rect } from '../core/images/recipe'
 import { type Settings, withRecent } from '../core/settings/settings'
+import type { SiblingSettings } from '../core/settings/siblings'
 import { Editor } from '../editor-module/editor'
 import type { InlineFormat } from '../editor-module/format/inline-format'
 import { type CellContext, cellContext, pasteTable } from '../editor-module/table/cell-selection'
@@ -158,6 +159,11 @@ export interface AppServices {
   findTime?(): Promise<boolean>
   /** Fragt beim ersten Mal nach dem Recht, die Zwischenablage zu lesen */
   requestClipboard(): Promise<boolean>
+  /** Einstellungen der anderen Linus-Add-ins: lesen und dort ändern (`null`: antwortet nicht) */
+  siblingSettings?: {
+    load(): Promise<SiblingSettings[]>
+    set(id: string, key: string, value: string | boolean): Promise<SiblingSettings | null>
+  }
   /** Meldet jede Änderung; sichert den Zwischenstand */
   contentChanged(html: string): void
   /** Alles rückgängig gemacht: Es gilt wieder der geladene Text */
