@@ -372,10 +372,14 @@ export class Editor {
   }
 
   changeBlocks(source: string, change: (edit: Edit, blocks: Element[]) => void): void {
-    this.run(source, (edit) => {
-      if (this.cells.length > 0) change(edit, this.cells.flatMap(blocksOfCell))
-      else if (edit.selection) change(edit, paragraphsInRange(edit, toRange(edit.selection)))
-    })
+    this.run(source, (edit) => change(edit, this.blocksIn(edit)))
+  }
+
+  /** Absätze der Markierung innerhalb einer laufenden Änderung; loser Text wird zu Absätzen. */
+  blocksIn(edit: Edit): Element[] {
+    if (this.cells.length > 0) return this.cells.flatMap(blocksOfCell)
+    const selection = edit.selection ?? this.selection
+    return selection ? paragraphsInRange(edit, toRange(selection)) : []
   }
 
   /** Nächstes umgebendes Element, auf das der Selektor passt (innerhalb des eigenen Texts). */
