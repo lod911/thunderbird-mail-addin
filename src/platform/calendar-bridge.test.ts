@@ -26,6 +26,7 @@ const api = {
   },
 }
 const respond = vi.fn()
+const newMail = vi.fn()
 let stored: Settings
 const saveSettings = vi.fn(async (settings: Settings) => {
   stored = settings
@@ -35,12 +36,13 @@ const ask = (message: unknown, id: string = LINUS_CALENDAR_ID) => listener(messa
 beforeEach(() => {
   vi.stubGlobal('messenger', api)
   respond.mockReset()
+  newMail.mockReset()
   api.runtime.sendMessage.mockReset().mockResolvedValue(undefined)
   api.messages.get.mockReset().mockResolvedValue({ headerMessageId: 'a@example.com' })
   api.messages.query.mockReset().mockResolvedValue({ messages: [] })
   stored = { ...DEFAULT_SETTINGS }
   saveSettings.mockClear()
-  hostCalendarBridge({ respond, loadSettings: async () => stored, saveSettings })
+  hostCalendarBridge({ respond, newMail, loadSettings: async () => stored, saveSettings })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -199,6 +201,41 @@ describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus
       ask({ type: 'setSetting', key: 'replyHeader', value: false }, 'fremd@example.com'),
     ).toBeUndefined()
     expect(saveSettings).not.toHaveBeenCalled()
+  })
+})
+
+describe('«commands» und «runCommand»: die Befehle im Befehlsmenü der anderen Linus-Add-ins', () => {
+  interface Listed {
+    name: string
+    commands: { id: string; title: string; keywords?: string[] }[]
+  }
+
+  it('nennt jedem Linus-Add-in die Befehle, die von aussen gehen', async () => {
+    for (const id of [LINUS_CALENDAR_ID, 'search-addin@lod911']) {
+      const answer = (await ask({ type: 'commands' }, id)) as Listed
+      expect(answer.name).toBe('Linus-Editor')
+      expect(answer.commands.map((command) => command.id)).toEqual(['new-mail'])
+      expect(answer.commands[0]?.title).toBe('Neue Mail im Linus-Editor')
+      expect(answer.commands[0]?.keywords).toContain('schreiben')
+    }
+    expect(newMail).not.toHaveBeenCalled()
+  })
+
+  it('öffnet auf «runCommand» eine neue Mail und sagt bei Unbekanntem nein', async () => {
+    expect(await ask({ type: 'runCommand', id: 'new-mail' }, 'search-addin@lod911')).toEqual({
+      ok: true,
+    })
+    expect(newMail).toHaveBeenCalledTimes(1)
+
+    expect(await ask({ type: 'runCommand', id: 'format-disk' })).toEqual({ ok: false })
+    expect(await ask({ type: 'runCommand' })).toEqual({ ok: false })
+    expect(newMail).toHaveBeenCalledTimes(1)
+  })
+
+  it('antwortet auch hier keinem anderen Add-in', () => {
+    expect(ask({ type: 'commands' }, 'fremd@example.com')).toBeUndefined()
+    expect(ask({ type: 'runCommand', id: 'new-mail' }, 'fremd@example.com')).toBeUndefined()
+    expect(newMail).not.toHaveBeenCalled()
   })
 })
 

@@ -47,6 +47,7 @@ import { loadMailHeader } from '../platform/messages'
 import { requestClipboard } from '../platform/permissions'
 import { loadPublishedChangelog } from '../platform/published-changelog'
 import { getAddonVersion } from '../platform/runtime'
+import { loadSiblingCommands, runSiblingCommand } from '../platform/sibling-commands'
 import { loadSiblingSettings, setSiblingSetting } from '../platform/sibling-settings'
 import {
   liveSnapshotIds,
@@ -471,6 +472,7 @@ async function start(root: HTMLElement): Promise<void> {
         }),
       requestClipboard,
       siblingSettings: { load: loadSiblingSettings, set: setSiblingSetting },
+      siblingCommands: { load: loadSiblingCommands, run: runSiblingCommand },
       ...(target.purpose !== 'signature' && {
         findTime: async () =>
           requestFindTime(await currentWindowId(), mailHeader?.fields.subject ?? subject),

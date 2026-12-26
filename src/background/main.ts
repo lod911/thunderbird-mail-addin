@@ -115,6 +115,11 @@ const respondInEditor = (kind: ResponseKind, messageId: number) => {
 onRespond(respondInEditor)
 hostCalendarBridge({
   respond: respondInEditor,
+  newMail: () => {
+    openInEditor(() => beginNewMail(undefined, { isPlainText: false })).catch(
+      report('Neue Mail konnte nicht geöffnet werden'),
+    )
+  },
   loadSettings: async () => parseSettings(await loadStoredSettings()),
   // Offene Editoren erfahren es über den Speicher, wie bei einer Änderung in einem anderen Editor
   saveSettings: (settings) => storeSettings(settings).then(() => applyWorkMode(settings)),

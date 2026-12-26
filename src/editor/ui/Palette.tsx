@@ -12,6 +12,28 @@ interface Entry {
   command: Command<App>
   label: string
   argument?: string
+  /** Name des anderen Linus-Add-ins, dem der Befehl gehört */
+  origin?: string
+  /** Dessen Tastenkürzel, nur zur Anzeige */
+  keys?: string
+}
+
+/** Die Befehle der anderen Linus-Add-ins als Einträge; ausgeführt werden sie dort. */
+function siblingEntries(app: App): Entry[] {
+  return app.siblingCommands.flatMap((group) =>
+    group.commands.map((command) => ({
+      command: {
+        id: `sibling:${group.id}:${command.id}`,
+        label: command.title,
+        // Auch der Name des Add-ins findet seine Befehle
+        keywords: [group.name, ...(command.keywords ?? [])],
+        run: () => app.runSiblingCommand(group, command.id),
+      },
+      label: command.title,
+      origin: group.name,
+      ...(command.keys && { keys: command.keys }),
+    })),
+  )
 }
 
 /** Treffer: zuerst Befehle mit Parameter («tabelle 4x3»), dann die unscharfe Suche. */
@@ -24,14 +46,14 @@ export function paletteEntries(app: App, query: string): Entry[] {
     return match ? [{ command, ...match }] : []
   })
   const isInTable = app.table !== null
-  const found = searchCommands(commands, query, {
+  const foreign = new Map(siblingEntries(app).map((entry) => [entry.command, entry]))
+  const found = searchCommands([...commands, ...foreign.keys()], query, {
     recent: app.settings.recentCommands,
     isRelevant: ({ group }) => isInTable && group === 'table',
-  })
-  return [...parsed, ...found.map((command) => ({ command, label: command.label }))].slice(
-    0,
-    MAX_RESULTS,
-  )
+  }).map((command): Entry => foreign.get(command) ?? { command, label: command.label })
+  if (query.trim()) return [...parsed, ...found].slice(0, MAX_RESULTS)
+  // Ohne Suchwort: die eigenen Befehle (gekürzt), danach immer alle der anderen Add-ins
+  return [...found.filter((entry) => !entry.origin).slice(0, MAX_RESULTS), ...foreign.values()]
 }
 
 /** Befehlspalette: jede Funktion per Tastatur. */
@@ -48,6 +70,7 @@ export function Palette({ app }: { app: App }) {
   useLayoutEffect(() => {
     inputRef.current?.focus()
   }, [])
+  useEffect(() => app.refreshSiblingCommands(), [app])
   useEffect(() => {
     listRef.current?.children[index]?.scrollIntoView({ block: 'nearest' })
   }, [index])
@@ -59,7 +82,8 @@ export function Palette({ app }: { app: App }) {
   const run = (entry: Entry | undefined) => {
     if (!entry) return
     close()
-    app.run(entry.command.id, entry.argument)
+    if (entry.origin) entry.command.run(app)
+    else app.run(entry.command.id, entry.argument)
   }
 
   return (
@@ -100,7 +124,7 @@ export function Palette({ app }: { app: App }) {
         />
         <div ref={listRef} id="palette-list" class="list" role="listbox" aria-label="Befehle">
           {entries.map((entry, i) => {
-            const { command, label, argument } = entry
+            const { command, label, argument, origin, keys } = entry
             const [shortcut] = shortcutsOf(command)
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: Die Tastatur bedient das Suchfeld
@@ -118,8 +142,10 @@ export function Palette({ app }: { app: App }) {
               >
                 <Icon name={command.icon ?? ''} />
                 <span class="menu-label">{label}</span>
+                {origin && <small class="origin">{origin}</small>}
                 {!query && recentCommands.includes(command.id) && <small>zuletzt</small>}
                 {shortcut && <kbd>{formatShortcut(shortcut)}</kbd>}
+                {keys && <kbd>{keys}</kbd>}
               </div>
             )
           })}

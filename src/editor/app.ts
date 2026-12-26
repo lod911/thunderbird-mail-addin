@@ -1,4 +1,5 @@
 import type { CommandRegistry } from '../core/commands/registry'
+import type { SiblingCommands } from '../core/commands/siblings'
 import { makeBulletproof } from '../core/content/bulletproof'
 import type { EditorSession } from '../core/content/editor-session'
 import { type CheckFinding, findingsToAsk } from '../core/content/send-check'
@@ -159,6 +160,11 @@ export interface AppServices {
   findTime?(): Promise<boolean>
   /** Fragt beim ersten Mal nach dem Recht, die Zwischenablage zu lesen */
   requestClipboard(): Promise<boolean>
+  /** Befehle der anderen Linus-Add-ins: lesen und dort ausführen lassen */
+  siblingCommands?: {
+    load(): Promise<SiblingCommands[]>
+    run(addonId: string, id: string): Promise<boolean>
+  }
   /** Einstellungen der anderen Linus-Add-ins: lesen und dort ändern (`null`: antwortet nicht) */
   siblingSettings?: {
     load(): Promise<SiblingSettings[]>
@@ -198,6 +204,8 @@ export interface AppOptions {
 export class App {
   editor: Editor | null = null
   settings: Settings
+  /** Befehle der anderen Linus-Add-ins, zuletzt gelesen beim Öffnen des Befehlsmenüs */
+  siblingCommands: SiblingCommands[] = []
   snapshots: DraftSnapshot[]
   readonly commands: CommandRegistry<App>
   readonly session: EditorSession | null
@@ -306,6 +314,25 @@ export class App {
 
   showMessage(text: string, isError = false): void {
     this.update({ message: { text, isError } })
+  }
+
+  /** Fragt die anderen Linus-Add-ins nach ihren Befehlen; das Befehlsmenü zeigt sie mit an. */
+  refreshSiblingCommands(): void {
+    this.services.siblingCommands?.load().then(
+      (groups) => {
+        this.siblingCommands = groups
+        this.notify()
+      },
+      () => undefined,
+    )
+  }
+
+  /** Lässt ein anderes Linus-Add-in seinen Befehl ausführen. */
+  runSiblingCommand(group: SiblingCommands, id: string): void {
+    const failed = () => this.showMessage(`${group.name} hat den Befehl nicht ausgeführt.`, true)
+    this.services.siblingCommands?.run(group.id, id).then((ok) => {
+      if (!ok) failed()
+    }, failed)
   }
 
   // ---- Editor ----

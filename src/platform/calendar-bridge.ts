@@ -1,7 +1,9 @@
-// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach den Einstellungen
-// darf jedes Linus-Add-in fragen (Einstellungs-Gespräch, siehe `core/settings/siblings`), alles
-// andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
+// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach Einstellungen und
+// Befehlen darf jedes Linus-Add-in fragen (siehe `core/settings/siblings` und
+// `core/commands/siblings`), alles andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
 // der Kalender macht dann ohne Linus-Mail weiter.
+
+import type { SiblingCommand } from '../core/commands/siblings'
 import { describeSettings, withSetting } from '../core/settings/describe'
 import type { Settings } from '../core/settings/settings'
 import { LINUS_ADDONS, siblingsOf } from '../core/settings/siblings'
@@ -17,6 +19,8 @@ const SIBLING_IDS = new Set(siblingsOf(OWN_ID).map(({ id }) => id))
 export interface CalendarBridgeHost {
   /** «Antworten» usw. im Editor öffnen */
   respond(kind: ResponseKind, messageId: number): void
+  /** Neue Mail im Editor öffnen */
+  newMail(): void
   /** Die gespeicherten Einstellungen, geprüft */
   loadSettings(): Promise<Settings>
   /** Speichert die Einstellungen und passt Thunderbird an die Arbeitsweise an */
@@ -98,6 +102,21 @@ export function onInsertTable(editorWindowId: number, insert: (html: string) => 
   })
 }
 
+/** Was sich von aussen ausführen lässt, für das Befehlsmenü der anderen Linus-Add-ins */
+const OWN_COMMANDS: readonly SiblingCommand[] = [
+  {
+    id: 'new-mail',
+    title: 'Neue Mail im Linus-Editor',
+    keywords: ['mail', 'schreiben', 'verfassen', 'neu', 'new', 'compose', 'write'],
+  },
+]
+
+function runCommand(request: Request, host: CalendarBridgeHost) {
+  if (request.id !== 'new-mail') return { ok: false }
+  host.newMail()
+  return { ok: true }
+}
+
 /** Hintergrund: beantwortet die Fragen von Linus-Kalender und der anderen Linus-Add-ins. */
 export function hostCalendarBridge(host: CalendarBridgeHost): void {
   messenger.runtime.onMessageExternal.addListener((message: unknown, sender) => {
@@ -110,6 +129,10 @@ export function hostCalendarBridge(host: CalendarBridgeHost): void {
           .then((settings) => ({ name: OWN_NAME, sections: describeSettings(settings) }))
       case 'setSetting':
         return setSetting(request, host)
+      case 'commands':
+        return Promise.resolve({ name: OWN_NAME, commands: OWN_COMMANDS })
+      case 'runCommand':
+        return Promise.resolve(runCommand(request, host))
     }
     if (sender.id !== LINUS_CALENDAR_ID) return undefined
     switch (request.type) {
