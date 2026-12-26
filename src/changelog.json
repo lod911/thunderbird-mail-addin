@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.2.6",
+    "date": "2026-12-26",
+    "changes": [
+      "Neu: Dialog «Formatieren» für Schrift, Absatz und Liste an einem Ort. Du öffnest ihn im Befehlsmenü (Ctrl+Shift+P, «Formatieren») oder mit Rechtsklick im Text. Jede Wahl zeigt sich sofort im Text; «OK» übernimmt alles in einem Schritt, «Abbrechen» nimmt alles zurück.",
+      "Aufzählungszeichen wählen: Ist eine Aufzählung markiert, bietet der Dialog «Formatieren» Punkt, Kreis, Quadrat, Strich, Pfeil, Haken, Stern oder ein eigenes Zeichen an. Bei nummerierten Listen wählst du die Art (1. / a. / A. / i. / I.) und die erste Nummer. Eigene Zeichen zeigt nicht jedes Mail-Programm; Outlook zeigt dafür unter Umständen einen Punkt.",
+      "Esc wirkt wie «Abbrechen». Ist ein Menü, die Suchleiste oder ein Dialog offen, schliesst Esc zuerst das.",
+      "Getippte Smileys werden zu Emojis: «:)» wird 🙂, «;)» 😉, «:D» 😀, «:(» 🙁, «:P» 😜 und einige mehr. Ctrl+Z gibt die getippten Zeichen zurück. Das gehört zur Einstellung «Beim Tippen automatisch formatieren».",
+      "Einstellungen aller Linus-Add-ins an einem Ort: Der Dialog «Einstellungen» zeigt jedes andere installierte Linus-Add-in als eigene Lasche, zum Beispiel Linus-Kalender (ab 1.5.0). Gespeichert wird beim Add-in, dem die Einstellung gehört.",
+      "Das Befehlsmenü (Ctrl+Shift+P) zeigt auch die Befehle der anderen Linus-Add-ins, mit deren Namen."
+    ]
+  },
+  {
     "version": "2.2.5",
     "date": "2026-12-26",
     "changes": [

@@ -105,4 +105,31 @@ describe.runIf(hasCalendar)('Zentrale Einstellungen mit Linus-Kalender', () => {
     // Wieder herstellen, damit der Lauf nichts hinterlässt
     expect(await toggle(before.label, before.checked)).toBe(true)
   })
+
+  it('zeigt im Befehlsmenü des Editors die Befehle von Linus-Kalender', async () => {
+    await closeSettings()
+
+    const foreign = await mail.editorPage<string[]>(`
+      const doc = content.document;
+      doc.querySelector('[data-command="view.palette"]').click();
+      for (let i = 0; i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const entries = [...doc.querySelectorAll('.palette .entry')].filter((entry) =>
+          entry.querySelector('.origin'),
+        );
+        if (entries.length > 0) {
+          return entries.map(
+            (entry) =>
+              entry.querySelector('.origin').textContent +
+              ': ' +
+              entry.querySelector('.menu-label').textContent,
+          );
+        }
+      }
+      return [];
+    `)
+
+    expect(foreign).toContain('Linus-Kalender: Linus-Aufgaben öffnen')
+    expect(foreign).toContain('Linus-Kalender: Neuer Termin …')
+  })
 })
