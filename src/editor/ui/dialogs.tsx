@@ -44,7 +44,19 @@ function LazySettingsDialog({ app }: { app: App }) {
       isCurrent = false
     }
   }, [app])
-  return loaded && <loaded.View app={app} />
+  // Wie bei jedem Dialog des Editors: Danach steht der Cursor wieder im Text
+  useEffect(() => () => void requestAnimationFrame(() => app.editor?.focus()), [app])
+  return (
+    loaded && (
+      <loaded.View
+        app={app}
+        onClose={() => {
+          app.endPreview()
+          app.update({ dialog: null })
+        }}
+      />
+    )
+  )
 }
 
 export function Dialogs({ app }: { app: App }) {

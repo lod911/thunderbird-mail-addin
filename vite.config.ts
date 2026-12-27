@@ -119,6 +119,8 @@ export default defineConfig({
       input: {
         background: src('background/main.ts'),
         editor: src('editor/editor.html'),
+        // Der Tab, den der Schraubenschlüssel der Add-on-Verwaltung öffnet: nur die Einstellungen
+        settings: src('settings/settings.html'),
         check: src('check/check.html'),
       },
       output: {

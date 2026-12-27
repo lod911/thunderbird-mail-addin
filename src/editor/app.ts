@@ -391,14 +391,18 @@ export class App {
     if (!this.editor) return false
     this.editor.endPreview()
     const done = this.commands.run(id, this, argument)
-    if (done && this.settings.recentCommands[0] !== id) {
-      this.settings = {
-        ...this.settings,
-        recentCommands: withRecent(this.settings.recentCommands, id),
-      }
-      this.services.saveSettings(this.settings)
-    }
+    if (done) this.rememberCommand(id)
     return done
+  }
+
+  /** Merkt sich den Befehl für «Zuletzt verwendet» im Befehlsmenü; auch den eines anderen Add-ins. */
+  rememberCommand(id: string): void {
+    if (this.settings.recentCommands[0] === id) return
+    this.settings = {
+      ...this.settings,
+      recentCommands: withRecent(this.settings.recentCommands, id),
+    }
+    this.services.saveSettings(this.settings)
   }
 
   preview(id: string, argument?: string): void {

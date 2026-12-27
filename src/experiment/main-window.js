@@ -199,9 +199,17 @@ this.mainWindow = class extends ExtensionCommon.ExtensionAPI {
     }
   }
 
-  getAPI() {
+  getAPI(context) {
     return {
       mainWindow: {
+        // Die Zeile mit der Adresse `moz-extension://…` über dem Tab «Einstellungen»:
+        // Thunderbirds eigener Schalter am Tab, andere Tabs bleiben unberührt
+        hideAddressBar: async () => {
+          const root = context.xulBrowser?.closest('.contentTabInstance')
+          if (!root?.querySelector('.contentTabToolbox')) return false
+          root.setAttribute('tabtoolbar', 'false')
+          return true
+        },
         setOriginalButtonsHidden: async (isHidden) => {
           Services.prefs.setBoolPref(HIDE_PREF, isHidden)
           setHidden(HIDDEN_ORIGINALS, isHidden)

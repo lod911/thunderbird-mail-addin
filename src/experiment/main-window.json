@@ -4,6 +4,13 @@
     "description": "Antwortknöpfe im Lesefenster; Originalknöpfe auf Wunsch ausblenden",
     "functions": [
       {
+        "name": "hideAddressBar",
+        "type": "function",
+        "async": true,
+        "description": "Blendet die Zeile mit der Adresse über dem eigenen Tab aus (Tab «Einstellungen»).",
+        "parameters": []
+      },
+      {
         "name": "setOriginalButtonsHidden",
         "type": "function",
         "async": true,

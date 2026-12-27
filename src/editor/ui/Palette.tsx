@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { type Command, shortcutsOf } from '../../core/commands/registry'
 import { searchCommands } from '../../core/commands/search'
 import { formatShortcut } from '../../core/commands/shortcut'
-import { byTitle } from '../../core/commands/siblings'
+import { addonOf, LINUS_MAIL_ID } from '../../linus-common/addons'
+import { MENU_RECENT_TITLE, type MenuGroupKind, menuGroups } from '../../linus-common/commands'
 import type { App } from '../app'
 import { useDraggable } from './drag-dialog'
 import { Icon } from './Icon'
@@ -37,16 +38,55 @@ function siblingEntries(app: App): Entry[] {
   )
 }
 
-/**
- * Ohne Suchwort: alle Befehle nach dem Alphabet, die eigenen und die der anderen Linus-Add-ins in
- * einer Liste. Mit Suchwort: zuerst Befehle mit Parameter («tabelle 4x3»), dann der beste Treffer.
- */
-export function paletteEntries(app: App, query: string): Entry[] {
-  const commands = app.commands
+/** Eine Gruppe des Befehlsmenüs, wie es ohne Suchwort steht */
+interface EntryGroup {
+  kind: MenuGroupKind
+  title: string
+  entries: Entry[]
+}
+
+const OWN_NAME = addonOf(LINUS_MAIL_ID)?.name ?? 'Linus-Editor'
+const GROUP_TITLES: Record<Exclude<MenuGroupKind, 'sibling'>, string> = {
+  recent: MENU_RECENT_TITLE,
+  target: 'Tabelle',
+  own: OWN_NAME,
+}
+
+const ownCommands = (app: App): Command<App>[] =>
+  app.commands
     .all()
     .filter((command) => command.id !== 'view.palette' && (command.isEnabled?.(app) ?? true))
+
+/**
+ * Ohne Suchwort, in jedem Linus-Add-in gleich: zuerst «Zuletzt verwendet», dann die Befehle zur
+ * Tabelle, solange der Cursor in einer steht, dann die übrigen eigenen, dann die anderen
+ * Linus-Add-ins nach ihrem Namen. In jeder Gruppe alphabetisch.
+ */
+export function paletteGroups(app: App): EntryGroup[] {
+  const isInTable = app.table !== null
+  const own = ownCommands(app).map((command): Entry => ({ command, label: command.label }))
+  return menuGroups([...own, ...siblingEntries(app)], {
+    keyOf: (entry) => entry.command.id,
+    titleOf: (entry) => entry.label,
+    addonOf: (entry) => entry.origin ?? null,
+    isForTarget: (entry) => isInTable && entry.command.group === 'table',
+    recent: app.settings.recentCommands,
+  }).map(({ kind, name, entries }) => ({
+    kind,
+    title: kind === 'sibling' ? name : GROUP_TITLES[kind],
+    entries,
+  }))
+}
+
+/**
+ * Ohne Suchwort: die Befehle in der Reihenfolge ihrer Gruppen (`paletteGroups`). Mit Suchwort:
+ * zuerst Befehle mit Parameter («tabelle 4x3»), dann der beste Treffer.
+ */
+export function paletteEntries(app: App, query: string): Entry[] {
+  if (!query.trim()) return paletteGroups(app).flatMap((group) => group.entries)
+  const commands = ownCommands(app)
   const parsed = commands.flatMap((command): Entry[] => {
-    const match = query.trim() && command.parseArgument?.(query)
+    const match = command.parseArgument?.(query)
     return match ? [{ command, ...match }] : []
   })
   const isInTable = app.table !== null
@@ -55,8 +95,7 @@ export function paletteEntries(app: App, query: string): Entry[] {
     recent: app.settings.recentCommands,
     isRelevant: ({ group }) => isInTable && group === 'table',
   }).map((command): Entry => foreign.get(command) ?? { command, label: command.label })
-  if (query.trim()) return [...parsed, ...found].slice(0, MAX_RESULTS)
-  return byTitle(found, (entry) => entry.label)
+  return [...parsed, ...found].slice(0, MAX_RESULTS)
 }
 
 /** Befehlspalette: jede Funktion per Tastatur. */
@@ -67,15 +106,17 @@ export function Palette({ app }: { app: App }) {
   const listRef = useRef<HTMLDivElement>(null)
   const paletteRef = useRef<HTMLDivElement>(null)
   useDraggable(paletteRef)
-  const entries = paletteEntries(app, query)
-  const { recentCommands } = app.settings
+  // Ohne Suchwort in Gruppen, mit Suchwort der beste Treffer zuerst
+  const groups = query.trim() ? null : paletteGroups(app)
+  const entries = groups ? groups.flatMap((group) => group.entries) : paletteEntries(app, query)
+  const places = new Map(entries.map((entry, i) => [entry, i]))
 
   useLayoutEffect(() => {
     inputRef.current?.focus()
   }, [])
   useEffect(() => app.refreshSiblingCommands(), [app])
   useEffect(() => {
-    listRef.current?.children[index]?.scrollIntoView({ block: 'nearest' })
+    listRef.current?.querySelector(`#palette-${index}`)?.scrollIntoView({ block: 'nearest' })
   }, [index])
 
   const close = () => {
@@ -85,8 +126,36 @@ export function Palette({ app }: { app: App }) {
   const run = (entry: Entry | undefined) => {
     if (!entry) return
     close()
-    if (entry.origin) entry.command.run(app)
-    else app.run(entry.command.id, entry.argument)
+    if (entry.origin) {
+      app.rememberCommand(entry.command.id)
+      entry.command.run(app)
+    } else app.run(entry.command.id, entry.argument)
+  }
+  const line = (entry: Entry) => {
+    const { command, label, argument, origin, keys } = entry
+    const i = places.get(entry) ?? 0
+    const [shortcut] = shortcutsOf(command)
+    return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents: Die Tastatur bedient das Suchfeld
+      <div
+        key={`${command.id} ${argument ?? ''}`}
+        id={`palette-${i}`}
+        role="option"
+        tabIndex={-1}
+        aria-selected={i === index}
+        class={i === index ? 'entry active' : 'entry'}
+        data-command={command.id}
+        onMouseMove={() => setIndex(i)}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => run(entry)}
+      >
+        <Icon name={command.icon ?? ''} />
+        <span class="menu-label">{label}</span>
+        {origin && <small class="origin">{origin}</small>}
+        {shortcut && <kbd>{formatShortcut(shortcut)}</kbd>}
+        {keys && <kbd>{keys}</kbd>}
+      </div>
+    )
   }
 
   return (
@@ -126,32 +195,14 @@ export function Palette({ app }: { app: App }) {
           }}
         />
         <div ref={listRef} id="palette-list" class="list" role="listbox" aria-label="Befehle">
-          {entries.map((entry, i) => {
-            const { command, label, argument, origin, keys } = entry
-            const [shortcut] = shortcutsOf(command)
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: Die Tastatur bedient das Suchfeld
-              <div
-                key={`${command.id} ${argument ?? ''}`}
-                id={`palette-${i}`}
-                role="option"
-                tabIndex={-1}
-                aria-selected={i === index}
-                class={i === index ? 'entry active' : 'entry'}
-                data-command={command.id}
-                onMouseMove={() => setIndex(i)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => run(entry)}
-              >
-                <Icon name={command.icon ?? ''} />
-                <span class="menu-label">{label}</span>
-                {origin && <small class="origin">{origin}</small>}
-                {!query && recentCommands.includes(command.id) && <small>zuletzt</small>}
-                {shortcut && <kbd>{formatShortcut(shortcut)}</kbd>}
-                {keys && <kbd>{keys}</kbd>}
-              </div>
-            )
-          })}
+          {groups
+            ? groups.flatMap((group) => [
+                <div key={`group ${group.kind} ${group.title}`} class="group" role="presentation">
+                  {group.title}
+                </div>,
+                ...group.entries.map(line),
+              ])
+            : entries.map(line)}
         </div>
         {entries.length === 0 && <p class="empty">Nichts gefunden.</p>}
       </div>

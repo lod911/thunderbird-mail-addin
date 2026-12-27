@@ -97,11 +97,10 @@ async function open({
     await nextFrame()
     await nextFrame()
   }
-  /** «Über» der eigenen Gruppe, darin einer der drei Tabs; ohne Angabe der erste, «Change-Log» */
-  const showAbout = async (inner?: string) => {
+  /** «Über» der eigenen Gruppe, darin einer der drei Tabs; ohne Angabe «Change-Log» */
+  const showAbout = async (inner = 'Change-Log') => {
     await show('Über')
     await vi.waitFor(() => expect(all('.abt [role="tab"]')).toHaveLength(3))
-    if (!inner) return
     const tab = all('.abt [role="tab"]').find(({ textContent }) => textContent === inner)
     if (!tab) throw new Error(`Kein Tab «${inner}»`)
     await userEvent.click(tab)
@@ -373,6 +372,9 @@ describe('Einstellungen der anderen Linus-Add-ins im Dialog des Editors', () => 
 
     await userEvent.click(dialog().querySelector('#settings-tab-calendar-about') as Element)
 
+    await vi.waitFor(() => expect(panel().textContent).toContain('Version 1.7.0'))
+    expect(panel().textContent).toContain('Freie Software.')
+    await userEvent.click(dialog().querySelector('#about-tab-changelog') as Element)
     await vi.waitFor(() => expect(panel().textContent).toContain('Installiert: Version 1.7.0'))
     expect(panel().textContent).toContain('Neu: Mail im Ordner')
     expect(services.siblingSettings.about).toHaveBeenCalledExactlyOnceWith(CALENDAR)

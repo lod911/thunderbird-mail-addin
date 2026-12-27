@@ -114,7 +114,8 @@ export function parseSettings(input: unknown): Settings {
       ? source.customLayouts.map(parseLayout).filter((layout) => layout !== null)
       : [],
     tableLayout: read('tableLayout', (value) => typeof value === 'string' && value.length < 100),
-    recentCommands: read('recentCommands', strings(/^[\w.-]{1,60}$/, MAX_RECENT)),
+    // Auch die Befehle der anderen Linus-Add-ins: «sibling:<Add-in>:<Befehl>»
+    recentCommands: read('recentCommands', strings(/^[\w.:@-]{1,120}$/, MAX_RECENT)),
     recentEmojis: read('recentEmojis', strings(/^.{1,12}$/u, 30)),
     codeLanguage: read('codeLanguage', (value) => typeof value === 'string' && value.length < 30),
   }

@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.2.9",
+    "date": "2026-12-27",
+    "changes": [
+      "Geändert: Das Befehlsmenü steht ohne Suchwort in Gruppen: «Zuletzt verwendet», «Tabelle» (solange der Cursor in einer steht), Linus-Editor, dann die anderen Linus-Add-ins. Auch Befehle anderer Add-ins zählen zu «Zuletzt verwendet».",
+      "Neu öffnet der Schraubenschlüssel in der Add-on-Verwaltung die Einstellungen in einem eigenen Tab.",
+      "Geändert: In den Einstellungen steht unter «Über» die Lasche «Über» zuerst.",
+      "Das README erklärt jede Berechtigung und nennt jede Verbindung ins Internet."
+    ]
+  },
+  {
     "version": "2.2.8",
     "date": "2026-12-26",
     "changes": [

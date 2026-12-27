@@ -2,9 +2,11 @@
 // (`src/linus-common`). Hier steht nur, was Linus-Mail dazugibt: die eigenen Einstellungen, wie
 // `core/settings/describe.ts` sie beschreibt, das Übertragen auf einen anderen Computer und was
 // es unter «Über» von sich sagt (`platform/about.ts`). Geladen wird diese Datei erst beim Öffnen
-// der Einstellungen (`dialogs.tsx`); die Stile des Dialogs bringt das Startpaket mit.
+// der Einstellungen (`dialogs.tsx`); die Stile des Dialogs bringt das Startpaket mit. Derselbe
+// Dialog steht im Tab «Einstellungen» (`src/settings`), den der Schraubenschlüssel der
+// Add-on-Verwaltung öffnet; darum kennt er vom Editor nur, was `SettingsHost` nennt.
 import { createContext } from 'preact'
-import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useContext, useMemo, useRef, useState } from 'preact/hooks'
 import { describeSettings, withSetting } from '../../core/settings/describe'
 import { exportSettings, importSettings, type Settings } from '../../core/settings/settings'
 import { LINUS_MAIL_ID } from '../../core/settings/siblings'
@@ -13,14 +15,30 @@ import {
   SettingsDialog as LinusSettings,
   type SiblingAccess,
 } from '../../linus-common/SettingsDialog'
-import type { App } from '../app'
+import type { AppServices } from '../app'
 import { useDraggable } from './drag-dialog'
 
-const Host = createContext<App | null>(null)
+/** Was der Dialog braucht: im Editor die App selbst, im Tab «Einstellungen» die Seite */
+export interface SettingsHost {
+  settings: Settings
+  /** Die installierte Version laut Manifest */
+  version: string
+  changeSettings(patch: Partial<Settings>): void
+  services: Pick<AppServices, 'siblingSettings' | 'openLink' | 'loadPublishedChangelog'>
+}
 
-function useHost(): App {
+interface SettingsDialogProps {
+  app: SettingsHost
+  onClose(): void
+  /** Der Dialog ist der einzige Inhalt eines Tabs (`src/settings`) */
+  asPage?: boolean
+}
+
+const Host = createContext<SettingsHost | null>(null)
+
+function useHost(): SettingsHost {
   const app = useContext(Host)
-  if (!app) throw new Error('Abschnitt ohne Editor')
+  if (!app) throw new Error('Abschnitt ohne Einstellungen')
   return app
 }
 
@@ -118,7 +136,7 @@ const EXTRAS: ExtraSection[] = [
   { id: 'transfer', title: 'Übertragen', load: async () => ({ default: TransferSection }) },
 ]
 
-export function SettingsDialog({ app }: { app: App }) {
+export function SettingsDialog({ app, onClose, asPage = false }: SettingsDialogProps) {
   const service = app.services.siblingSettings
   const siblings = useMemo((): SiblingAccess => {
     // Eine Frage an alle beim Öffnen; ein Add-in, das fehlt, fällt still weg
@@ -142,9 +160,6 @@ export function SettingsDialog({ app }: { app: App }) {
     [app],
   )
 
-  // Wie bei jedem Dialog des Editors: Danach steht der Cursor wieder im Text
-  useEffect(() => () => void requestAnimationFrame(() => app.editor?.focus()), [app])
-
   return (
     <Host.Provider value={app}>
       <LinusSettings
@@ -165,11 +180,9 @@ export function SettingsDialog({ app }: { app: App }) {
         siblingHint={(_, name) =>
           `Diese Einstellungen gehören zum Add-in ${name} und gelten sofort.`
         }
-        useFrame={useDraggable}
-        onClose={() => {
-          app.endPreview()
-          app.update({ dialog: null })
-        }}
+        // Im eigenen Tab gibt es nichts, wovor sich der Dialog verschieben liesse
+        {...(asPage ? { asPage } : { useFrame: useDraggable })}
+        onClose={onClose}
       />
     </Host.Provider>
   )

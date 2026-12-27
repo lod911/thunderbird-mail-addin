@@ -139,5 +139,13 @@ describe.runIf(hasCalendar)('Zentrale Einstellungen mit Linus-Kalender', () => {
 
     expect(foreign).toContain('Linus-Kalender: Linus-Aufgaben öffnen')
     expect(foreign).toContain('Linus-Kalender: Neuer Termin …')
+    // Ohne Suchwort in Gruppen: erst der Editor, dann die anderen Add-ins
+    const groups = await mail.editorPage<string[]>(
+      `return [...content.document.querySelectorAll('.palette .list .group')]
+        .map((heading) => heading.textContent);`,
+    )
+    const shown = groups.filter((title) => title !== 'Zuletzt verwendet')
+    expect(shown[0]).toBe('Linus-Editor')
+    expect(shown.slice(1)).toContain('Linus-Kalender')
   })
 })

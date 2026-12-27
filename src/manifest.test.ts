@@ -79,6 +79,10 @@ describe('manifest.json', () => {
     expect(csp.match(/https?:|wss?:|\*/g)).toEqual(['https:'])
   })
 
+  it('öffnet über den Schraubenschlüssel der Add-on-Verwaltung einen eigenen Tab mit den Einstellungen', () => {
+    expect(manifest.options_ui).toEqual({ page: 'settings/settings.html', open_in_tab: true })
+  })
+
   it('findet jeden __MSG_…__-Schlüssel in _locales/de', () => {
     const keys = [...JSON.stringify(manifest).matchAll(/__MSG_(\w+)__/g)].map((m) => m[1] ?? '')
     expect(keys.length).toBeGreaterThan(0)

@@ -88,6 +88,17 @@ describe('Einstellungen', () => {
     })
   })
 
+  it('behält bei den zuletzt verwendeten Befehlen auch die der anderen Linus-Add-ins', () => {
+    const { recentCommands } = parseSettings({
+      recentCommands: ['text.bold', 'sibling:search-addin@lod911:quick'],
+    })
+
+    expect(recentCommands).toEqual(['text.bold', 'sibling:search-addin@lod911:quick'])
+    expect(
+      parseSettings({ recentCommands: ['text.bold', 'mit leerzeichen'] }).recentCommands,
+    ).toEqual([])
+  })
+
   it('führt «zuletzt verwendet» ohne Doppelte', () => {
     expect(withRecent(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c'])
     expect(withRecent(['a', 'b'], 'c', 2)).toEqual(['c', 'a'])
