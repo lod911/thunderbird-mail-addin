@@ -1,5 +1,5 @@
 import type { DraftSnapshot } from '../core/content/snapshots'
-import type { MailAction } from '../core/mail-actions/mail-actions'
+import { type MailAction, parseMailActions } from '../core/mail-actions/mail-actions'
 
 const SETTINGS_KEY = 'settings'
 const MAIL_ACTIONS_KEY = 'mailActions'
@@ -29,8 +29,18 @@ export async function loadStoredMailActions(): Promise<unknown> {
   return (await messenger.storage.local.get(MAIL_ACTIONS_KEY))[MAIL_ACTIONS_KEY]
 }
 
-export async function storeMailActions(actions: readonly MailAction[]): Promise<void> {
-  await messenger.storage.local.set({ [MAIL_ACTIONS_KEY]: actions })
+/**
+ * Einziger Weg, die Quick Actions zu ändern: Hintergrundskript und Einstellungen ändern sie beide,
+ * auch gleichzeitig. Die Sperre gilt über alle Seiten des Add-ins. `change` bekommt den neusten
+ * Stand; `null` heisst, es gibt nichts zu ändern.
+ */
+export async function changeMailActions(
+  change: (actions: MailAction[]) => MailAction[] | null,
+): Promise<void> {
+  await navigator.locks.request(MAIL_ACTIONS_KEY, async () => {
+    const changed = change(parseMailActions(await loadStoredMailActions()))
+    if (changed) await messenger.storage.local.set({ [MAIL_ACTIONS_KEY]: changed })
+  })
 }
 
 export function onStoredMailActionsChanged(listener: () => void): void {

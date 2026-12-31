@@ -14,6 +14,7 @@ const inbox = { accountId: 'account1', folderPath: '/Posteingang', isRemovable: 
 function createOps() {
   return {
     loadActions: vi.fn(async () => [{ ...action, id: 'a0', folderPath: '/Anderswo' }, action]),
+    areTargetsCurrent: vi.fn(() => true),
     findTarget: vi.fn(async (): Promise<{ canAddMessages: boolean } | null> => {
       return { canAddMessages: true }
     }),
@@ -46,6 +47,15 @@ describe('decideMailAction', () => {
     expect(await decideMailAction('a1', [inbox], ops)).toEqual({ refusal: 'Archiv: folderMissing' })
   })
 
+  it('sagt ab, wenn der gespeicherte Zielordner veraltet sein kann', async () => {
+    const ops = createOps()
+    ops.areTargetsCurrent.mockReturnValue(false)
+
+    expect(await decideMailAction('a1', [inbox], ops)).toEqual({
+      refusal: 'Archiv: targetUncertain',
+    })
+  })
+
   it('meldet einen Fehler, wenn es die Quick Action nicht mehr gibt', async () => {
     await expect(decideMailAction('weg', [inbox], createOps())).rejects.toThrow('gibt es nicht')
   })
@@ -65,6 +75,16 @@ describe('mailActionRefusals', () => {
     expect(await mailActionRefusals({ sources: [], isMoving: true }, createOps())).toEqual({
       a0: 'Archiv: moving',
       a1: 'Archiv: moving',
+    })
+  })
+
+  it('sperrt alle, wenn die gespeicherten Zielordner veraltet sein können', async () => {
+    const ops = createOps()
+    ops.areTargetsCurrent.mockReturnValue(false)
+
+    expect(await mailActionRefusals({ sources: [inbox], isMoving: false }, ops)).toEqual({
+      a0: 'Archiv: targetUncertain',
+      a1: 'Archiv: targetUncertain',
     })
   })
 

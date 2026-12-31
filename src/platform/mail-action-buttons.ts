@@ -57,7 +57,10 @@ export function onMailSelectionChanged(listener: SelectionListener): void {
   api()?.onSelectionChanged.addListener(listener)
 }
 
-/** Nach jeder Änderung an den Quick Actions: Ein anderer Zielordner ändert, was grau ist. */
+/**
+ * Nach jeder Änderung an den Quick Actions und nach dem Löschen eines Kontos: Ein anderer oder
+ * fehlender Zielordner ändert, was grau ist.
+ */
 export async function recheckMailActionButtons(): Promise<void> {
   await api()?.recheckButtons()
 }

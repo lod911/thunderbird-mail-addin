@@ -31,17 +31,16 @@ function parseMailAction(value: unknown): MailAction | null {
   return { id, name, color, accountId, folderPath }
 }
 
-/** Prüft gespeicherte Quick Actions streng; Kaputtes und Doppeltes fällt einzeln weg. */
+/**
+ * Prüft gespeicherte Quick Actions streng; Kaputtes fällt einzeln weg, ebenso eine Kennung, die es
+ * schon gibt. Gleiche Namen im selben Konto bleiben: Die Kennung unterscheidet sie, und keine Quick
+ * Action darf still verschwinden.
+ */
 export function parseMailActions(value: unknown): MailAction[] {
   const actions: MailAction[] = []
   for (const entry of Array.isArray(value) ? value : []) {
     const action = parseMailAction(entry)
-    if (!action) continue
-    const isTaken = actions.some(
-      ({ id, name, accountId }) =>
-        id === action.id || (name === action.name && accountId === action.accountId),
-    )
-    if (!isTaken) actions.push(action)
+    if (action && !actions.some(({ id }) => id === action.id)) actions.push(action)
   }
   return actions
 }

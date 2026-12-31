@@ -28,11 +28,12 @@ const MOVING = grey('Es werden gerade Mails verschoben.')
 
 describe('Grauer Knopf einer Quick Action', () => {
   let tb: RunningThunderbird
+  let mail: MailClient
   let list: MailList
 
   beforeAll(async () => {
     tb = await startThunderbird({})
-    const mail = new MailClient(tb.marionette)
+    mail = new MailClient(tb.marionette)
     await mail.init()
     list = new MailList(mail)
     await list.offer([ACTION])
@@ -65,6 +66,36 @@ describe('Grauer Knopf einer Quick Action', () => {
 
     await list.select([])
     await expectButton(NOTHING_SELECTED)
+  })
+
+  it('zeigt den Grund, wenn die Maus auf dem grauen Knopf steht, und bleibt gesperrt', async () => {
+    const button = `#unifiedToolbarContent li[item-id="mail-addin-action-${ACTION_ID}"] button`
+    await list.createFolder('Maus', mailsOf('H1'))
+    await list.createFolder('Maus-Ziel')
+    await target('Maus-Ziel')
+    await list.open('Maus')
+    await list.select([])
+    await expectButton(NOTHING_SELECTED)
+    expect(await mail.tooltipOf(button)).toBe(NOTHING_SELECTED.title)
+
+    // Thunderbird zeichnet ihn neu, zum Beispiel nach dem Anpassen der Leiste
+    await mail.chrome(`
+      document.querySelector('${button}').closest('li').remove();
+      Services.obs.notifyObservers(null, 'unified-toolbar-state-change');
+    `)
+    await expectButton(NOTHING_SELECTED)
+    expect(await mail.tooltipOf(button)).toBe(NOTHING_SELECTED.title)
+
+    await list.select(['H1'])
+    await expectButton(FREE)
+    expect(await mail.tooltipOf(button)).toBe(FREE.title)
+
+    await list.deleteFolder('Maus-Ziel')
+    await expectButton(FOLDER_MISSING)
+    expect(await mail.tooltipOf(button)).toBe(FOLDER_MISSING.title)
+    await mail.tooltipOf(button, { click: true })
+    expect(await list.notices()).toEqual([])
+    expect(await list.contents('Maus')).toHaveLength(1)
   })
 
   it('ist grau in einer Lasche ohne Mails und wieder frei zurück in der Mailliste', async () => {
@@ -119,7 +150,7 @@ describe('Grauer Knopf einer Quick Action', () => {
     await expectButton(OTHER_ACCOUNT)
   })
 
-  it('folgt dem Zielordner: grau, bis es ihn gibt, und sobald er umbenannt oder gelöscht ist', async () => {
+  it('folgt dem Zielordner: grau, bis es ihn gibt, und sobald er gelöscht ist', async () => {
     await list.createFolder('Ziel', mailsOf('Z1'))
     await target('Ziel-Neu')
     await list.open('Ziel')
@@ -127,12 +158,6 @@ describe('Grauer Knopf einer Quick Action', () => {
     await expectButton(FOLDER_MISSING)
 
     await list.createFolder('Ziel-Neu')
-    await expectButton(FREE)
-
-    await list.renameFolder('Ziel-Neu', 'Ziel-Alt')
-    await expectButton(FOLDER_MISSING)
-
-    await list.renameFolder('Ziel-Alt', 'Ziel-Neu')
     await expectButton(FREE)
 
     await list.deleteFolder('Ziel-Neu')

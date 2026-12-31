@@ -60,11 +60,10 @@ describe('gespeicherte Quick Actions lesen', () => {
     expect(parseMailActions([first, action({ name: 'Anders' })])).toEqual([first])
   })
 
-  it('behält bei gleichem Namen im selben Konto nur den ersten, in einem anderen Konto beide', () => {
-    const first = action()
-    const elsewhere = action({ id: 'a3', accountId: 'account2' })
+  it('behält alle mit gleichem Namen, auch im selben Konto: Nur die Kennung zählt', () => {
+    const stored = [action(), action({ id: 'a2' }), action({ id: 'a3', accountId: 'account2' })]
 
-    expect(parseMailActions([first, action({ id: 'a2' }), elsewhere])).toEqual([first, elsewhere])
+    expect(parseMailActions(stored)).toEqual(stored)
   })
 
   it('lässt fremde Felder weg', () => {

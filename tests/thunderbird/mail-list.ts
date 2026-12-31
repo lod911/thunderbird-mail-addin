@@ -8,7 +8,9 @@ export const ACTION_ID = 'archiv'
 
 const HELPERS = `
   const rootOf = (account) => MailServices.accounts.getAccount(account).incomingServer.rootFolder;
-  const folderOf = (name, account = '${ACCOUNT}') => rootOf(account).getChildNamed(name);
+  // «Kunden/Muster» ist der Ordner «Muster» in «Kunden», '' das Konto selbst
+  const folderOf = (path, account = '${ACCOUNT}') => path.split('/').filter(Boolean)
+    .reduce((parent, name) => parent.getChildNamed(name), rootOf(account));
   const about3PaneOf = (index) =>
     mainWindows()[index].document.getElementById('tabmail').currentAbout3Pane;
   const subjectsOf = (folder) => [...folder.messages]
@@ -49,8 +51,10 @@ export class MailList extends QuickActionBar {
   createFolder(name: string, mails: TestMail[] = [], account = this.account): Promise<void> {
     return this.run(
       `
-      const [name, sources, account] = arguments;
-      const folder = rootOf(account).QueryInterface(Ci.nsIMsgLocalMailFolder).createLocalSubfolder(name);
+      const [path, sources, account] = arguments;
+      const end = path.lastIndexOf('/');
+      const folder = folderOf(path.slice(0, Math.max(end, 0)), account)
+        .QueryInterface(Ci.nsIMsgLocalMailFolder).createLocalSubfolder(path.slice(end + 1));
       folder.QueryInterface(Ci.nsIMsgLocalMailFolder);
       for (const source of sources) folder.addMessage(source);
       `,
@@ -258,11 +262,67 @@ export class MailList extends QuickActionBar {
     `)
   }
 
-  renameFolder(name: string, newName: string): Promise<void> {
-    return this.run('folderOf(arguments[0]).rename(arguments[1], mainWindows()[0].msgWindow);', [
-      name,
-      newName,
-    ])
+  renameFolder(name: string, newName: string, account = this.account): Promise<void> {
+    return this.run(
+      'folderOf(arguments[0], arguments[2]).rename(arguments[1], mainWindows()[0].msgWindow);',
+      [name, newName, account],
+    )
+  }
+
+  /** Verschiebt den Ordner samt Unterordnern, wie mit der Maus; '' ist das Konto selbst. */
+  moveFolder(path: string, target: string, targetAccount = this.account): Promise<void> {
+    return this.run(
+      `
+      const [path, target, targetAccount, account] = arguments;
+      await new Promise((resolve, reject) => MailServices.copy.copyFolder(
+        folderOf(path, account), folderOf(target, targetAccount), true, {
+          QueryInterface: ChromeUtils.generateQI(['nsIMsgCopyServiceListener']),
+          onStartCopy() {},
+          onProgress() {},
+          setMessageKey() {},
+          getMessageId() {},
+          onStopCopy: (status) => Components.isSuccessCode(status)
+            ? resolve() : reject(new Error('Ordner nicht verschoben: ' + status)),
+        }, mainWindows()[0].msgWindow));
+      `,
+      [path, target, targetAccount, this.account],
+    )
+  }
+
+  /** Löscht den Ordner wie der User und ergibt seinen Pfad im Papierkorb. */
+  trashFolder(path: string): Promise<string> {
+    return this.run(
+      `
+      const [path, account] = arguments;
+      const folder = folderOf(path, account);
+      const trash = rootOf(account).getFolderWithFlags(Ci.nsMsgFolderFlags.Trash);
+      folder.deleteSelf(mainWindows()[0].msgWindow);
+      await waitFor(() => trash.containsChildNamed(folder.name), 'Ordner im Papierkorb');
+      return trash.name + '/' + folder.name;
+      `,
+      [path, this.account],
+    )
+  }
+
+  removeAccount(account: string): Promise<void> {
+    return this.run(
+      'MailServices.accounts.removeAccount(MailServices.accounts.getAccount(arguments[0]), false);',
+      [account],
+    )
+  }
+
+  /** Ein weiteres Konto ohne Server, mit eigenen Ordnern auf diesem Computer */
+  addLocalAccount(name: string): Promise<string> {
+    return this.run(
+      `
+      const { accounts } = MailServices;
+      const server = accounts.createIncomingServer(arguments[0], arguments[0] + '.example', 'none');
+      const account = accounts.createAccount();
+      account.incomingServer = server;
+      return account.key;
+      `,
+      [name],
+    )
   }
 
   /** Endgültig, nicht in den Papierkorb */
@@ -399,7 +459,12 @@ export class MailList extends QuickActionBar {
     try {
       await work()
     } finally {
-      await this.run(`${extension} delete extension.emit;`)
+      // Thunderbird weckt nur einmal und wartet dann auf den Start; der verschluckte wird nachgeholt
+      await this.run(`
+        ${extension}
+        delete extension.emit;
+        extension.emit('background-script-event');
+      `)
     }
   }
 

@@ -26,6 +26,8 @@ beforeAll(async () => {
   await mail.init()
   // Sonst gilt eine Mail schon als gelesen, weil sie im Lesefenster steht
   await mail.chrome(`Services.prefs.setBoolPref('mailnews.mark_message_read.auto', false);`)
+  // Die Rückfrage vor dem Löschen eines Ordners hielte den Test auf
+  await mail.chrome(`Services.prefs.setBoolPref('mailnews.confirm.moveFoldersToTrash', false);`)
   await mail.setOffline(false)
   list = new MailList(mail)
   await offer('/fehlt')
@@ -58,6 +60,8 @@ function useServer(capabilities: string[]) {
 
   return {
     disturb: (...args: Parameters<ImapServer['disturb']>) => server.disturb(...args),
+    createFolder: (name: string) => server.createFolder(name),
+    contents: (name: string) => server.contents(name),
     /** Befehle, die auf dem Server etwas ändern */
     changes: () =>
       server.commands.filter((text) => /^(uid )?(store|copy|move|expunge)/i.test(text)),
@@ -186,6 +190,46 @@ describe('Quick Action auf einem IMAP-Server', () => {
     await server.expectOnServer('Danach', unread('D2'), ['D1'])
     await server.expectToStay('Danach', unread('D2'), ['D1'])
     expect(await list.notices()).toEqual([])
+  })
+
+  const savedPaths = async () => (await list.saved()).map(({ folderPath }) => folderPath)
+
+  it('folgt dem Zielordner, wenn der User ihn auf dem Server umbenennt', async () => {
+    await server.open('Umbenannt', ['U1', 'U2'])
+    await list.select(['U1'])
+
+    await list.renameFolder('Umbenannt-Ziel', 'Kündigungen & Co')
+
+    // In der Schreibweise von IMAP; so heissen Pfade solcher Konten in Thunderbird überall
+    const onServer = 'K&APw-ndigungen &- Co'
+    await expect.poll(savedPaths, POLL).toEqual([`/${onServer}`])
+    await list.press()
+    await expect.poll(() => server.contents(onServer), POLL).toEqual(['U1'])
+    expect(await list.notices()).toEqual([])
+  })
+
+  it('ist grau, wenn der User den Zielordner löscht, und geht wieder, wenn er ihn zurückholt', async () => {
+    server.createFolder('Trash')
+    await list.discover(['Trash'])
+    await server.open('Geloescht', ['G1', 'G2'])
+    await list.select(['G1'])
+    await list.untilFree()
+
+    const trashed = await list.trashFolder('Geloescht-Ziel')
+
+    await expect
+      .poll(() => list.button(), POLL)
+      .toEqual({
+        title: '«Archiv» geht nicht: Den Zielordner gibt es nicht mehr.',
+        disabled: true,
+      })
+    expect(server.contents('Trash/Geloescht-Ziel')).toEqual([])
+    expect(await savedPaths()).toEqual(['/Geloescht-Ziel'])
+
+    await list.moveFolder(trashed, '')
+
+    await list.press()
+    await server.expectOnServer('Geloescht', unread('G2'), ['G1'])
   })
 
   it('verschiebt dieselbe Mail aus zwei Fenstern nur einmal', async () => {

@@ -1847,6 +1847,57 @@ export class MailClient {
     }
   }
 
+  /**
+   * Fährt im Hauptfenster mit der echten Maus (Marionette) auf ein Element, klickt auf Wunsch, und
+   * ergibt den Text des Tooltips, der danach aufgeht; `null`, wenn keiner aufgeht.
+   */
+  async tooltipOf(selector: string, { click = false } = {}): Promise<string | null> {
+    const { value: origin } = await this.m.send<{ value: unknown }>('WebDriver:FindElement', {
+      using: 'css selector',
+      value: selector,
+    })
+    await this.chrome(`
+      window.__mailAddinTooltip = new Promise((resolve) => {
+        const shown = ({ originalTarget }) => {
+          if (originalTarget.localName !== 'tooltip') return;
+          finish(originalTarget.label || originalTarget.getAttribute('label') || originalTarget.textContent);
+        };
+        const finish = (text) => {
+          window.removeEventListener('popupshown', shown, true);
+          resolve(text);
+        };
+        window.addEventListener('popupshown', shown, true);
+        window.setTimeout(finish, 4000, null);
+      });
+    `)
+    const press = [
+      { type: 'pointerDown', button: 0 },
+      { type: 'pointerUp', button: 0 },
+    ]
+    try {
+      await this.m.send('WebDriver:PerformActions', {
+        actions: [
+          {
+            type: 'pointer',
+            id: 'maus',
+            parameters: { pointerType: 'mouse' },
+            actions: [
+              // Zuerst weg davon: Ein Tooltip geht nur auf, wenn die Maus neu dazukommt
+              { type: 'pointerMove', x: 5, y: 300 },
+              { type: 'pointerMove', origin, x: 0, y: 0 },
+              ...(click ? press : []),
+              { type: 'pause', duration: 100 },
+              { type: 'pointerMove', origin, x: 3, y: 2 },
+            ],
+          },
+        ],
+      })
+      return await this.chrome('return window.__mailAddinTooltip;')
+    } finally {
+      await this.m.send('WebDriver:ReleaseActions')
+    }
+  }
+
   /** Echter Rechtsklick (Marionette-Mausaktion) in den Mailtext; wartet auf das Kontextmenü. */
   private rightClickComposeBody(): Promise<void> {
     return this.inWindow('msgcompose', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  changeMailActions,
   liveSnapshotIds,
   loadStoredMailActions,
   loadStoredSettings,
@@ -9,7 +10,6 @@ import {
   recallEditorWindow,
   rememberEditorWindow,
   removeSnapshots,
-  storeMailActions,
   storeSettings,
   storeSnapshot,
 } from './storage'
@@ -48,10 +48,38 @@ describe('Speicher der Quick Actions', () => {
 
   it('bewahrt die Liste getrennt von den Einstellungen auf', async () => {
     await storeSettings({ font: 'Arial' })
-    await storeMailActions([action])
+    await changeMailActions(() => [action])
 
     expect(await loadStoredMailActions()).toEqual([action])
     expect(await loadStoredSettings()).toEqual({ font: 'Arial' })
+  })
+
+  it('verliert nichts, wenn zwei gleichzeitig ändern', async () => {
+    await Promise.all([
+      changeMailActions((actions) => [...actions, action]),
+      changeMailActions((actions) => [...actions, { ...action, id: 'a2' }]),
+    ])
+
+    expect(await loadStoredMailActions()).toEqual([action, { ...action, id: 'a2' }])
+  })
+
+  it('schreibt nichts, wenn es nichts zu ändern gibt', async () => {
+    const set = vi.spyOn(messenger.storage.local, 'set')
+
+    await changeMailActions(() => null)
+
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('lässt die nächste Änderung zu, wenn eine misslingt', async () => {
+    const failed = changeMailActions(() => {
+      throw new Error('gestört')
+    })
+    const next = changeMailActions(() => [action])
+
+    await expect(failed).rejects.toThrow('gestört')
+    await next
+    expect(await loadStoredMailActions()).toEqual([action])
   })
 
   it('meldet nur Änderungen der Liste', () => {

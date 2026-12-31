@@ -14,6 +14,7 @@ afterEach(() => {
 describe('Absage einer Quick Action', () => {
   it.each([
     ['folderMissing', 'Zielordner gibt es nicht'],
+    ['targetUncertain', 'nicht sicher'],
     ['folderReadOnly', 'nimmt keine Mails an'],
     ['nothingSelected', 'keine Mail markiert'],
     ['severalAccounts', 'mehreren Konten'],

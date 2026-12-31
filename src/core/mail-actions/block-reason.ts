@@ -20,6 +20,7 @@ export interface TargetFolder {
 }
 
 export type BlockReason =
+  | 'targetUncertain'
   | 'folderMissing'
   | 'folderReadOnly'
   | 'moving'

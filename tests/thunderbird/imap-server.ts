@@ -55,6 +55,15 @@ interface Command {
 
 const unquote = (text: string) => text.trim().replace(/^"(.*)"$/, '$1')
 
+/** Muster von LIST: «*» steht für alles, «%» für alles innerhalb einer Ebene. */
+function matches(pattern: string, folder: string): boolean {
+  const source = pattern
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replaceAll('*', '.*')
+    .replaceAll('%', '[^/]*')
+  return new RegExp(`^${source}$`).test(folder)
+}
+
 function parseCommand(text: string): Command {
   const [, name = '', args = ''] = /^((?:UID )?\S+) ?(.*)$/is.exec(text) ?? []
   return { name: name.toUpperCase(), args }
@@ -168,9 +177,24 @@ export async function startImapServer(capabilities: string[]): Promise<ImapServe
       case 'LSUB': {
         const pattern = unquote(args.replace(/^\S+ /, ''))
         if (!pattern) send(`* ${name} (\\Noselect) "/" ""`)
-        for (const folder of mailboxes.keys()) {
-          const isWanted = pattern === folder || /^[*%]$/.test(pattern)
-          if (isWanted) send(`* ${name} (\\HasNoChildren) "/" "${folder}"`)
+        const folders = [...mailboxes.keys()]
+        for (const folder of folders) {
+          const hasChildren = folders.some((other) => other.startsWith(`${folder}/`))
+          const flag = hasChildren ? '\\HasChildren' : '\\HasNoChildren'
+          if (matches(pattern, folder)) send(`* ${name} (${flag}) "/" "${folder}"`)
+        }
+        return ''
+      }
+      case 'RENAME': {
+        const [from = '', to = ''] = [...args.matchAll(/"([^"]*)"|(\S+)/g)].map(
+          ([, quoted, bare]) => quoted ?? bare,
+        )
+        find(from)
+        if (mailboxes.has(to)) throw new Error(`[ALREADYEXISTS] ${to}`)
+        for (const [folder, mailbox] of [...mailboxes]) {
+          if (folder !== from && !folder.startsWith(`${from}/`)) continue
+          mailboxes.delete(folder)
+          mailboxes.set(to + folder.slice(from.length), mailbox)
         }
         return ''
       }
@@ -251,6 +275,7 @@ export async function startImapServer(capabilities: string[]): Promise<ImapServe
       case 'NOOP':
       case 'CHECK':
       case 'SUBSCRIBE':
+      case 'UNSUBSCRIBE':
         return ''
       default:
         throw new Error(`Unbekannter Befehl ${name}`)

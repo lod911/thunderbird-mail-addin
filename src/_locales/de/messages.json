@@ -107,6 +107,10 @@
     "message": "«$1» geht nicht: Den Zielordner gibt es nicht mehr.",
     "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
   },
+  "mailActionTargetUncertain": {
+    "message": "«$1» geht nicht: Nach dem Umbenennen oder Verschieben eines Ordners ist der Zielordner nicht sicher bekannt.",
+    "description": "Tooltip des grauen Knopfs und Meldung im Hauptfenster, wenn ein geänderter Ordner nicht nachgeführt werden konnte; $1 ist der Name der Quick Action"
+  },
   "mailActionFolderReadOnly": {
     "message": "«$1» geht nicht: Der Zielordner nimmt keine Mails an.",
     "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"

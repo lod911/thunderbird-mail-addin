@@ -164,6 +164,20 @@ function addTemplate(doc, action) {
 const ownItemsIn = (win) =>
   win.document.querySelectorAll(`#unifiedToolbarContent li[item-id^="${PREFIX}"]`)
 
+/**
+ * Ein gesperrter Knopf bekommt keine Mausereignisse, sein Tooltip ginge nie auf. Darum steht der
+ * Text auch auf dem Element darum herum.
+ */
+function showTitleOnItem(button) {
+  button.closest(`li[item-id^="${PREFIX}"]`)?.setAttribute('title', button.getAttribute('title'))
+}
+
+/** Thunderbird meldet so auch jeden gesperrten Knopf, den es neu aus der Vorlage zeichnet. */
+function onButtonDisabled({ target }) {
+  const button = target.closest(`li[item-id^="${PREFIX}"]`)?.querySelector('button')
+  if (button) showTitleOnItem(button)
+}
+
 const ownTemplatesIn = (win) => win.document.querySelectorAll(`template[id^="${PREFIX}"]`)
 
 // Nicht zuoberst: Alle Experiment-Skripte teilen sich dort ihre Namen
@@ -506,7 +520,9 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
       if (!this.isRunning || !this.windows.has(win)) return
       entry.items = items
       this.updateWindow(win, entry)
-      win.document.getElementById('unifiedToolbarContent').addEventListener('click', this.onClick)
+      const toolbar = win.document.getElementById('unifiedToolbarContent')
+      toolbar.addEventListener('click', this.onClick)
+      toolbar.addEventListener('buttondisabled', onButtonDisabled, true)
       // War die Leiste schneller, stehen dort leere Knöpfe, die Thunderbird sonst weiterverwendet
       for (const item of ownItemsIn(win)) if (!item.details) item.remove()
       redrawToolbars()
@@ -588,9 +604,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   refusalsFor(key, selection) {
     const known = this.answers.get(key)
     if (known) return known
-    const [listener] = this.selectionListeners
-    if (!listener) throw new Error('Das Hintergrundskript hört nicht zu')
-    const answer = answerInTime(listener(selection))
+    const answer = answerInTime(this.askBackground(this.selectionListeners, selection))
     this.answers.set(key, answer)
     answer.catch(() => {
       if (this.answers.get(key) === answer) this.answers.delete(key)
@@ -719,9 +733,20 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
 
   /** Ob und wohin die Mails gehen, entscheidet das Hintergrundskript; es wacht dafür auf. */
   ask(id, windowId, mails) {
-    const [listener] = this.clickListeners
+    return answerInTime(
+      this.askBackground(this.clickListeners, id, windowId, this.sourcesOf(mails)),
+    )
+  }
+
+  /**
+   * Zuerst wecken, dann fragen: Umbenannte Ordner meldet Thunderbird erst, wenn das Skript läuft.
+   * Eine Frage, die schon beim Aufwachen wartet, käme vorher an und träfe auf veraltete Zielordner.
+   */
+  async askBackground(listeners, ...question) {
+    await this.extension.wakeupBackground?.()
+    const [listener] = listeners
     if (!listener) throw new Error('Das Hintergrundskript hört nicht zu')
-    return answerInTime(listener(id, windowId, this.sourcesOf(mails)))
+    return listener(...question)
   }
 
   folderOf({ accountId, folderPath }) {
@@ -796,7 +821,9 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     for (const type of SELECTION_EVENTS) win.removeEventListener(type, this.onSelection, true)
     win.clearTimeout(entry.refreshTimer)
     replaceDefinitions(entry.items, [])
-    document.getElementById('unifiedToolbarContent').removeEventListener('click', this.onClick)
+    const toolbar = document.getElementById('unifiedToolbarContent')
+    toolbar.removeEventListener('click', this.onClick)
+    toolbar.removeEventListener('buttondisabled', onButtonDisabled, true)
     for (const node of [...ownTemplatesIn(win), ...ownItemsIn(win)]) node.remove()
     document.l10n.removeResourceIds([entry.labels])
     for (const value of [NOTICE, LATE_NOTICE]) removeNotice(win, value)
@@ -811,6 +838,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     for (const button of [template.content.firstElementChild, ...drawn]) {
       button.setAttribute('label', action.name)
       button.setAttribute('title', reason ?? action.name)
+      showTitleOnItem(button)
       button.toggleAttribute('disabled', Boolean(reason))
     }
   }

@@ -3,6 +3,7 @@ import type { MailAction } from '../core/mail-actions/mail-actions'
 import { getMessage } from './i18n'
 
 const REASON_KEYS: Record<BlockReason, string> = {
+  targetUncertain: 'mailActionTargetUncertain',
   folderMissing: 'mailActionFolderMissing',
   folderReadOnly: 'mailActionFolderReadOnly',
   nothingSelected: 'mailActionNothingSelected',

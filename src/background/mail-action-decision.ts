@@ -10,6 +10,8 @@ import type { MailActionAnswer, MailActionRefusals } from '../platform/mail-acti
 
 export interface DecisionOps {
   loadActions(): Promise<MailAction[]>
+  /** `false`, wenn ein gespeicherter Zielordner inzwischen ein anderer Ordner sein kann */
+  areTargetsCurrent(): boolean
   findTarget(action: MailAction): Promise<TargetFolder | null>
   refusalText(reason: BlockReason, action: MailAction): string
 }
@@ -49,6 +51,9 @@ async function refusalOf(
   selection: MailSelection,
   ops: DecisionOps,
 ): Promise<string | null> {
-  const reason = blockReasonOf(action, selection, await ops.findTarget(action))
+  const target = await ops.findTarget(action)
+  const reason = ops.areTargetsCurrent()
+    ? blockReasonOf(action, selection, target)
+    : 'targetUncertain'
   return reason && ops.refusalText(reason, action)
 }

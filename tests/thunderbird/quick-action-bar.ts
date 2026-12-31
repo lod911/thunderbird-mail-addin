@@ -36,6 +36,17 @@ export class QuickActionBar {
     return this.changeStorage(`remove('mailActions')`)
   }
 
+  /** Was gerade gespeichert ist */
+  saved(): Promise<MailAction[]> {
+    return this.run(`
+      const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
+      const { ExtensionStorageIDB } =
+        ChromeUtils.importESModule('resource://gre/modules/ExtensionStorageIDB.sys.mjs');
+      const db = await ExtensionStorageIDB.open(ExtensionStorageIDB.getStoragePrincipal(extension));
+      return (await db.get('mailActions')).mailActions;
+    `)
+  }
+
   private changeStorage(change: string, args: unknown[] = []): Promise<void> {
     return this.run(
       `

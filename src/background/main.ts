@@ -20,6 +20,7 @@ import {
   openVisible,
   showHiddenCompose,
 } from '../platform/compose-visibility'
+import { loadTrashPaths, onAccountDeleted, onFolderChanged } from '../platform/folder-events'
 import { getMessage } from '../platform/i18n'
 import {
   onMailActionClicked,
@@ -40,6 +41,7 @@ import {
 import { getAddonVersion } from '../platform/runtime'
 import { hostSendCheck } from '../platform/send-check-channel'
 import {
+  changeMailActions,
   loadStoredMailActions,
   loadStoredSettings,
   onStoredMailActionsChanged,
@@ -54,6 +56,7 @@ import { applyWorkMode } from '../platform/work-mode'
 import { decideDeliveryFormat } from './delivery-format'
 import { EditorRegistry } from './editor-registry'
 import { decideMailAction, mailActionRefusals } from './mail-action-decision'
+import { MailActionFollower } from './mail-action-follower'
 import { findingsInMail, SendQuestions } from './send-check'
 import { takeOverCompose } from './take-over'
 
@@ -171,11 +174,30 @@ onStoredMailActionsChanged(() => {
     .catch(report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'))
 })
 refreshMailActions()
+const mailActionFollower = new MailActionFollower({
+  changeActions: changeMailActions,
+  loadTrashPaths,
+})
 const mailActionOps = {
-  loadActions: async () => parseMailActions(await loadStoredMailActions()),
+  loadActions: async () => {
+    await mailActionFollower.settled()
+    return parseMailActions(await loadStoredMailActions())
+  },
+  areTargetsCurrent: () => mailActionFollower.areTargetsCurrent(),
   findTarget: findTargetFolder,
   refusalText,
 }
+const recheckMailActions = () =>
+  recheckMailActionButtons().catch(
+    report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'),
+  )
+onFolderChanged((from, to) =>
+  mailActionFollower.folderChanged(from, to).catch((error: unknown) => {
+    report('Zielordner einer Quick Action konnte nicht nachgeführt werden')(error)
+    return recheckMailActions()
+  }),
+)
+onAccountDeleted(recheckMailActions)
 onMailActionClicked((id, windowId, sources) => {
   console.info('[Mail-Editor] Quick Action angeklickt', id, windowId)
   return decideMailAction(id, sources, mailActionOps)
