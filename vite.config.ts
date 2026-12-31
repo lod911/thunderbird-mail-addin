@@ -57,6 +57,13 @@ function copyStaticAddonFiles(): Plugin {
   }
 }
 
+/** Browser-Tests, die mit Strg+C, X und V die echte Zwischenablage des Rechners benutzen */
+const CLIPBOARD_TESTS = [
+  'src/editor-module/editing/clipboard.browser.test.ts',
+  'src/editor-module/editing/editing-area.browser.test.ts',
+  'src/editor/ui/MailHeader.browser.test.tsx',
+]
+
 const PDFJS = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url))
 /**
  * Was pdf.js bei Bedarf nachlädt: Zeichentabellen für asiatische Schriften, die zwei Symbolschriften
@@ -171,7 +178,21 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['{src,tests}/**/*.browser.test.{ts,tsx}'],
-          // Alle Dateien teilen sich die echte Zwischenablage; gleichzeitig stören sie sich
+          exclude: ['node_modules/**', ...CLIPBOARD_TESTS],
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: 'firefox' }],
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'clipboard',
+          include: CLIPBOARD_TESTS,
+          // Diese Dateien teilen sich die echte Zwischenablage; gleichzeitig stören sie sich
           fileParallelism: false,
           browser: {
             enabled: true,
