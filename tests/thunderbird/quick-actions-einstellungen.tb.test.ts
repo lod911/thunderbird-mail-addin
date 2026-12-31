@@ -1,8 +1,8 @@
-// Quick Actions in den Einstellungen im echten Thunderbird: Was der User dort anlegt, löscht und
-// zurückholt, wirkt sofort auf den Knopf in der obersten Leiste.
+// Quick Actions in den Einstellungen im echten Thunderbird: Was der User dort anlegt, kopiert,
+// löscht und zurückholt, wirkt sofort auf den Knopf in der obersten Leiste.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MailClient } from './mail-client'
-import { ACCOUNT, MailList } from './mail-list'
+import { ACCOUNT, LOCAL_FOLDERS, MailList } from './mail-list'
 import { SettingsTab } from './settings-tab'
 import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
@@ -104,5 +104,36 @@ describe('Quick Actions in den Einstellungen', () => {
 
     await tab.click('.qas [data-act="undo"]')
     await expect.poll(layout, POLL).toEqual(before)
+  })
+
+  it('kopiert in ein anderes Konto, sobald es den Zielordner dort gibt', async () => {
+    const [id = ''] = await offered()
+    const before = await layout()
+    const [original] = await list.saved()
+    const errors = () => tab.texts('.qad [role="alert"]')
+    await tab.click(`[data-copy="${id}"]`)
+    await expect
+      .poll(errors, POLL)
+      .toEqual([expect.stringMatching(/^Den Ordner «Klienten \/ Übrig & «Büro»» gibt es in /)])
+
+    await list.createFolder('Klienten', [], LOCAL_FOLDERS)
+    await list.createFolder('Klienten/Übrig & «Büro»', [], LOCAL_FOLDERS)
+    // Der Baum bleibt, wie er war; darunter steht der Ordner, der jetzt gewählt ist
+    await expect.poll(errors, POLL).toEqual([])
+    expect(await tab.texts('.qad .qfl > .hint')).toContain('Klienten / Übrig & «Büro»')
+    await tab.click('.qad [data-act="save"]')
+
+    await expect.poll(async () => (await offered()).length, POLL).toBe(2)
+    const copyId = (await offered()).find((each) => each !== id)
+    expect(await list.saved()).toEqual([
+      original,
+      { ...original, id: copyId, accountId: LOCAL_FOLDERS },
+    ])
+    expect(await tab.texts(`[data-account="${LOCAL_FOLDERS}"] .qa .t`)).toEqual([
+      'BüroKlienten / Übrig & «Büro»',
+    ])
+    expect(await rows()).toEqual(['BüroKlienten / Übrig & «Büro»'])
+    // Der Knopf der Kopie kommt von Hand in die Leiste
+    expect(await layout()).toEqual(before)
   })
 })
