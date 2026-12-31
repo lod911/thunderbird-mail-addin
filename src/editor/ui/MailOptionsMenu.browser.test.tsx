@@ -32,6 +32,12 @@ async function open(options: Partial<MailOptions> = {}) {
 
 const menu = () => document.querySelector('[role="menu"]')
 const items = () => [...document.querySelectorAll<HTMLElement>('[role="menu"] button')]
+/** Das Menü erscheint erst mit dem nächsten Bild; unter Last dauert das länger als der Klick. */
+const choose = async (button: HTMLElement, index: number) => {
+  await userEvent.click(button)
+  await vi.waitFor(() => expect(items()[index]).toBeDefined())
+  await userEvent.click(items()[index] as HTMLElement)
+}
 const focused = () => document.activeElement?.textContent
 const press = async (keys: string) => {
   await userEvent.keyboard(keys)
@@ -64,12 +70,10 @@ describe('Menü «Optionen»', () => {
     expect(button.textContent).toBe('Optionen')
     expect(button.getAttribute('aria-label')).toBe('Optionen')
 
-    await userEvent.click(button)
-    await userEvent.click(items()[0] as HTMLElement)
+    await choose(button, 0)
     await nextFrame()
     expect(menu()).toBeNull()
-    await userEvent.click(button)
-    await userEvent.click(items()[5] as HTMLElement)
+    await choose(button, 5)
     await mailHeader.flush()
     await nextFrame()
 
@@ -78,8 +82,7 @@ describe('Menü «Optionen»', () => {
     expect(button.getAttribute('aria-label')).toBe('Optionen, Priorität: Höchste, Lesebestätigung')
     expect(mailHeader.isModified).toBe(true)
 
-    await userEvent.click(button)
-    await userEvent.click(items()[2] as HTMLElement)
+    await choose(button, 2)
     await nextFrame()
     expect(button.textContent).toBe('LesebestätigungOptionen')
   })
@@ -107,11 +110,13 @@ describe('Menü «Optionen»', () => {
     await press('{ArrowUp}{ArrowUp} ')
     expect(mailHeader.fields.returnReceipt).toBe(true)
 
-    await press('{Enter}{Escape}')
+    await press('{Enter}')
+    await press('{Escape}')
     expect(menu()).toBeNull()
     expect(document.activeElement).toBe(button)
 
-    await press('{Enter}{Tab}')
+    await press('{Enter}')
+    await press('{Tab}')
     expect(menu()).toBeNull()
     expect(document.activeElement).toBe(container.querySelector('.recipients input'))
   })
@@ -134,8 +139,7 @@ describe('Menü «Optionen»', () => {
     services.continueInCompose = vi.fn(async () => undefined)
     app.flushInput = vi.fn()
 
-    await userEvent.click(button)
-    await userEvent.click(items()[6] as HTMLElement)
+    await choose(button, 6)
     expect(app.flushInput).toHaveBeenCalledOnce()
     expect(services.continueInCompose).not.toHaveBeenCalled()
 
