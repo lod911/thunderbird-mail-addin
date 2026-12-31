@@ -80,7 +80,8 @@
   "action": {
     "default_label": "__MSG_newLabel__",
     "default_title": "__MSG_newTitle__",
-    "default_icon": "assets/icon.svg"
+    "default_icon": "assets/icon.svg",
+    "allowed_spaces": []
   },
   "compose_action": {
     "default_title": "__MSG_openEditorTitle__",

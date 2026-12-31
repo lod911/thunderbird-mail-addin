@@ -19,16 +19,13 @@ const MENU_BUTTON_ID = 'mail-addin_lod911-messageDisplayAction-toolbarbutton'
 
 const MAIN_WINDOWS = ['mail:3pane', 'mail:messageWindow']
 
-// Ändert Thunderbird diese Namen, bleiben die Knöpfe sichtbar; das stört niemanden
+// Ändert Thunderbird diese Namen, bleiben die Knöpfe sichtbar; das stört niemanden. Die oberste
+// Leiste fehlt mit Absicht: Dort setzt und entfernt der User die Knöpfe selbst
 const HIDDEN_ORIGINALS = `
   #folderPaneWriteMessage,
   #hdrReplyToSenderButton,
   #hdrSmartReplyButton,
-  #hdrForwardButton,
-  #unifiedToolbarContent > [item-id="write-message"],
-  #unifiedToolbarContent > [item-id="reply"],
-  #unifiedToolbarContent > [item-id="reply-all"],
-  #unifiedToolbarContent > [item-id="forward-inline"]`
+  #hdrForwardButton`
 
 const sheetFor = (selectors) => {
   const css = `@-moz-document url-prefix("chrome://messenger/"), url-prefix("about:") {

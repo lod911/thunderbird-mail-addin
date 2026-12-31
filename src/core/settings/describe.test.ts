@@ -60,7 +60,10 @@ describe('Einstellungen als Beschreibung', () => {
       /^Jede neue Mail, .+ Eine Änderung gilt ab der nächsten Mail\.$/,
     )
     expect(sideBySide?.hint).toMatch(/^Das Thunderbird-Fenster bleibt sichtbar\./)
-    expect(field(settings(), 'hideOriginalButtons')?.kind).toBe('check')
+    const buttons = field(settings(), 'hideOriginalButtons')
+    expect(buttons?.kind).toBe('check')
+    // Die oberste Leiste bleibt, wie der User sie eingerichtet hat
+    expect(buttons?.label).toMatch(/ in Ordnerspalte und Lesefenster ausblenden$/)
     expect(field(settings({ workMode: 'sideBySide' }), 'hideOriginalButtons')).toBeUndefined()
   })
 })

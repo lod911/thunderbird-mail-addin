@@ -53,7 +53,7 @@ export function describeSettings(settings: Settings): SettingSection[] {
           ? [
               check(
                 'hideOriginalButtons',
-                'Thunderbirds eigene Knöpfe «Neue Nachricht», «Antworten» und «Weiterleiten» ausblenden',
+                'Thunderbirds eigene Knöpfe «Neue Nachricht», «Antworten» und «Weiterleiten» in Ordnerspalte und Lesefenster ausblenden',
               ),
             ]
           : []),

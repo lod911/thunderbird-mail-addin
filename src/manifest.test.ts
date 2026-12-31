@@ -50,6 +50,11 @@ describe('manifest.json', () => {
     })
   })
 
+  it('bietet «Neue Mail» in allen Bereichen an, auch in denen anderer Add-ins', () => {
+    // Leer heisst für Thunderbird: überall; eine Aufzählung liesse Bereiche von Add-ins aus
+    expect(manifest).toMatchObject({ action: { allowed_spaces: [] } })
+  })
+
   it('darf Menüeinträge im Mailtext anlegen und den Mailtext lesen', () => {
     expect(manifest.permissions).toEqual(expect.arrayContaining(['menus', 'compose']))
   })
