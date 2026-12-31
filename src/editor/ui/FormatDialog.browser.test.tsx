@@ -42,8 +42,6 @@ describe('Dialog «Formatieren»', () => {
     await settled()
     await userEvent.keyboard('Aufzählungszeichen')
     await settled()
-    await userEvent.keyboard('{ArrowDown}')
-    await settled()
     expect(app.find('.palette .entry.active').dataset.command).toBe('format.dialog')
     await userEvent.keyboard('{Enter}')
     await settled()

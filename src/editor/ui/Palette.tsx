@@ -11,7 +11,7 @@ import {
   menuGroups,
 } from '../../linus-common/commands'
 import { FolderIcon } from '../../linus-common/FolderIcon'
-import { useMenuChoice } from '../../linus-common/menu-choice'
+import { isKeyForText, useMenuChoice } from '../../linus-common/menu-choice'
 import { type QuickActionCommand, quickActionTitle } from '../../linus-common/quick-action-commands'
 import type { App } from '../app'
 import { useDraggable } from './drag-dialog'
@@ -144,8 +144,8 @@ export function Palette({ app }: { app: App }) {
   const groups = query.trim() ? null : paletteGroups(app)
   const entries = groups ? groups.flatMap((group) => group.entries) : paletteEntries(app, query)
   const places = new Map(entries.map((entry, i) => [entry, i]))
-  const choice = useMenuChoice(entries, { keyOf, isBlocked })
-  // Keine Vorauswahl: `index` ist -1, bis der User eine Zeile gewählt hat
+  const choice = useMenuChoice(entries, { keyOf, isBlocked, query })
+  // -1, solange keine Zeile gewählt ist
   const { index, hold } = choice
 
   useLayoutEffect(() => {
@@ -153,11 +153,10 @@ export function Palette({ app }: { app: App }) {
   }, [])
   // Vor dem ersten Zeichnen: Sonst blitzten die Quick Actions vom letzten Öffnen auf
   useLayoutEffect(() => app.refreshPalette(hold), [app])
-  // Ohne gewählte Zeile steht die Liste nach dem Tippen wieder am Anfang, beim besten Treffer
+  // Nach dem Tippen steht die Liste wieder am Anfang, beim besten Treffer
+  useEffect(() => listRef.current?.scrollTo({ top: 0 }), [query])
   useEffect(() => {
-    const line = index < 0 ? null : listRef.current?.querySelector(`#palette-${index}`)
-    if (line) line.scrollIntoView({ block: 'nearest' })
-    else listRef.current?.scrollTo({ top: 0 })
+    listRef.current?.querySelector(`#palette-${index}`)?.scrollIntoView({ block: 'nearest' })
   }, [index, query])
 
   const close = () => {
@@ -231,6 +230,7 @@ export function Palette({ app }: { app: App }) {
             choice.reset()
           }}
           onKeyDown={(event) => {
+            if (isKeyForText(event)) return
             const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[event.key]
             if (step) choice.step(step)
             // Ohne gewählte Zeile tut Enter nichts

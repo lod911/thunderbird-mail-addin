@@ -484,8 +484,7 @@ export class MailClient {
       input.value = ${JSON.stringify(label)};
       input.dispatchEvent(new content.Event('input', { bubbles: true }));
       await new Promise((r) => setTimeout(r, 200));
-      // Keine Vorauswahl: zuerst mit dem Pfeil den besten Treffer wählen
-      input.dispatchEvent(new content.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      // Nach dem Tippen ist der beste Treffer gewählt
       const chosen = () => content.document.querySelector('.palette .entry.active');
       for (let tries = 0; tries < 40 && !chosen(); tries += 1) await new Promise((r) => setTimeout(r, 50));
       if (!chosen()) throw new Error('Im Befehlsmenü ist keine Zeile gewählt: ' + ${JSON.stringify(label)});

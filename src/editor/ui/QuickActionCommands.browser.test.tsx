@@ -164,10 +164,10 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
       'Quick Action: Rechnungen',
       'Quick Action: Belege',
     ])
-    expect(chosen()).toBe('')
+    expect(chosen()).toBe('Quick Action: Offerten')
     await userEvent.keyboard('{ArrowDown}')
     await nextFrame()
-    expect(chosen()).toBe('Quick Action: Offerten')
+    expect(chosen()).toBe('Quick Action: Rechnungen')
   })
 
   it('gelten als zuletzt verwendet; eine gelöschte verschwindet', async () => {
@@ -219,21 +219,21 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     await afterArrival()
     await userEvent.keyboard('quick action{ArrowDown}')
     await nextFrame()
-    expect(chosen()).toBe('Quick Action: Offerten')
+    expect(chosen()).toBe('Quick Action: Rechnungen')
 
-    await hoverOver(line('Quick Action: Rechnungen'))
+    await hoverOver(line('Quick Action: Offerten'))
     await nextFrame()
 
-    expect(chosen()).toBe('Quick Action: Offerten')
+    expect(chosen()).toBe('Quick Action: Rechnungen')
     // Die Zeile unter der Maus ist hervorgehoben, aber schwächer als die gewählte
-    const backgrounds = ['Offerten', 'Rechnungen', 'Belege'].map(
+    const backgrounds = ['Rechnungen', 'Offerten', 'Belege'].map(
       (name) => getComputedStyle(line(`Quick Action: ${name}`)).backgroundColor,
     )
     expect(new Set(backgrounds).size).toBe(3)
     await userEvent.keyboard('{Enter}')
     await nextFrame()
     expect(quickActionCommands.run.mock.calls).toEqual([
-      [{ id: 'b-2', windowId: 7, selection: 'abc123' }],
+      [{ id: 'a-1', windowId: 7, selection: 'abc123' }],
     ])
     await mouseAway()
   })
@@ -279,6 +279,43 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     await userEvent.keyboard('{Enter}')
     await nextFrame()
     expect(quickActionCommands.run).not.toHaveBeenCalled()
+  })
+
+  it('kommen sie erst nach dem Tippen, bleibt der eben noch oberste Treffer gewählt', async () => {
+    const { labels, chosen, quickActionCommands, arrive } = await openBefore()
+    await userEvent.keyboard('of')
+    await nextFrame()
+    const before = chosen()
+    expect(before).not.toBe('')
+    expect(before).toBe(labels()[0])
+
+    await arrive()
+
+    expect(labels()[0]).toBe('Quick Action: Offerten')
+    expect(chosen()).toBe(before)
+
+    // Der nächste Buchstabe wählt wieder die oberste
+    await userEvent.keyboard('f')
+    await nextFrame()
+    expect(chosen()).toBe('Quick Action: Offerten')
+    expect(quickActionCommands.run).not.toHaveBeenCalled()
+  })
+
+  it('kommen sie erst nach dem Tippen und gab es bis dahin keinen Treffer, ist die oberste gewählt', async () => {
+    const { container, labels, chosen, quickActionCommands, arrive } = await openBefore()
+    await userEvent.keyboard('quick action{Enter}')
+    await nextFrame()
+    expect(labels()).toEqual([])
+    expect(container.querySelector('.palette')).not.toBeNull()
+
+    await arrive()
+
+    expect(chosen()).toBe('Quick Action: Offerten')
+    await userEvent.keyboard('{Enter}')
+    await nextFrame()
+    expect(quickActionCommands.run.mock.calls).toEqual([
+      [{ id: 'b-2', windowId: 7, selection: 'abc123' }],
+    ])
   })
 
   it('schieben sie sich unter die Maus, gilt ein Klick erst einen Augenblick später', async () => {

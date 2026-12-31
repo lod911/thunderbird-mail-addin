@@ -274,16 +274,14 @@ describe('Befehlspalette', () => {
 
     await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
     await nextFrame()
-    await userEvent.keyboard('fett')
-    await nextFrame()
-    // Keine Vorauswahl: Enter tut erst etwas, wenn eine Zeile gewählt ist
+    // Bei leerem Suchfeld ist nichts gewählt, und Enter tut nichts
     expect(container.querySelector('.palette .entry.active')).toBeNull()
     await userEvent.keyboard('{Enter}')
     await nextFrame()
     expect(root.innerHTML).toBe('<p>a</p>')
     expect(container.querySelector('.palette')).not.toBeNull()
 
-    await userEvent.keyboard('{ArrowDown}')
+    await userEvent.keyboard('fett')
     await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('text.bold')
     await userEvent.keyboard('{Enter}')
@@ -294,11 +292,44 @@ describe('Befehlspalette', () => {
     expect(document.activeElement).toBe(root)
   })
 
-  it('tut mit Enter auch dann nichts, wenn die Maus über einem Befehl steht', async () => {
+  it('führt mit Enter gleich nach dem letzten Buchstaben den obersten Treffer aus', async () => {
+    const { container, root } = await openApp('<p>[a]</p>')
+    await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
+    await nextFrame()
+
+    await userEvent.keyboard('fett{Enter}')
+    await nextFrame()
+
+    expect(root.innerHTML).toBe('<p><strong>a</strong></p>')
+    expect(container.querySelector('.palette')).toBeNull()
+  })
+
+  it('lässt Enter und Pfeiltasten der Eingabe, solange ein Zeichen entsteht', async () => {
     const { container, find, root } = await openApp('<p>[a]</p>')
     await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
     await nextFrame()
     await userEvent.keyboard('fett')
+    await nextFrame()
+
+    for (const key of ['ArrowDown', 'Enter']) {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      find('.palette input').dispatchEvent(event)
+      await nextFrame()
+      expect(event.defaultPrevented).toBe(false)
+    }
+
+    expect(container.querySelector('.palette .entry.active')?.id).toBe('palette-0')
+    expect(root.innerHTML).toBe('<p>a</p>')
+  })
+
+  it('tut bei leerem Suchfeld mit Enter auch dann nichts, wenn die Maus über einem Befehl steht', async () => {
+    const { container, find, root } = await openApp('<p>[a]</p>')
+    await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
     await nextFrame()
 
     await hoverOver(find('.palette [data-command="text.bold"]'))
@@ -319,8 +350,6 @@ describe('Befehlspalette', () => {
     await nextFrame()
     await userEvent.keyboard('alle formatierungen')
     await nextFrame()
-    await userEvent.keyboard('{ArrowDown}')
-    await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('text.clearAll')
     await userEvent.keyboard('{Enter}')
 
@@ -333,8 +362,6 @@ describe('Befehlspalette', () => {
     await userEvent.keyboard('{F1}')
     await nextFrame()
     await userEvent.keyboard('tabelle 4x3')
-    await nextFrame()
-    await userEvent.keyboard('{ArrowDown}')
     await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('table.insert')
     await userEvent.keyboard('{Enter}')

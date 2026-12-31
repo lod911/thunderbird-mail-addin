@@ -1623,7 +1623,7 @@ button:disabled {
   cursor: pointer;
 }
 
-/* Die Maus hebt nur hervor; gewählt wird mit den Pfeiltasten */
+/* Die Maus hebt nur hervor; gewählt wird mit der Tastatur */
 .palette .entry:hover {
   background: var(--surface-hover);
 }
