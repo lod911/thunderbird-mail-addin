@@ -123,10 +123,11 @@ const labelOf = (action) => {
 }
 const labelsOf = (actions) => actions.map(labelOf).join('')
 
-const l10n = () => Cu.getGlobalForObject(Services)
+/** Hat, was Thunderbird Experimenten nicht selbst gibt */
+const systemGlobal = () => Cu.getGlobalForObject(Services)
 
 function registerLabels(fileName, text) {
-  const { L10nFileSource, L10nRegistry } = l10n()
+  const { L10nFileSource, L10nRegistry } = systemGlobal()
   const registry = L10nRegistry.getInstance()
   const locales = Services.locale.packagedLocales
   const folder = `resource://${LABELS}/`
@@ -248,6 +249,23 @@ function answerInTime(answer) {
 }
 
 const mailKeyOf = ({ folder, messageKey }) => `${folder.URI}#${messageKey}`
+
+/**
+ * Steht für genau diese Mails, gleich in welcher Reihenfolge; kurz genug, um herumzureisen.
+ * Linus-Kalender rechnet für sein Befehlsmenü gleich; die Regel steht in `linus-common/README.md`.
+ */
+function fingerprintOf(mails) {
+  const text = mails
+    .map((mail) => `${mailKeyOf(mail)} ${mail.messageId}`)
+    .sort()
+    .join('\n')
+  const { TextEncoder } = systemGlobal()
+  const bytes = new TextEncoder().encode(text)
+  const hash = Cc['@mozilla.org/security/hash;1'].createInstance(Ci.nsICryptoHash)
+  hash.init(Ci.nsICryptoHash.SHA256)
+  hash.update(bytes, bytes.length)
+  return hash.finish(true)
+}
 
 const groupByFolder = (mails) => Map.groupBy(mails, ({ folder }) => folder)
 
@@ -545,7 +563,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     for (const [win, entry] of this.windows) if (entry.items) this.clearWindow(win, entry)
     this.windows.clear()
     this.useSheet(undefined)
-    l10n().L10nRegistry.getInstance().removeSources([LABELS])
+    systemGlobal().L10nRegistry.getInstance().removeSources([LABELS])
   }
 
   async addWindow(win) {
@@ -600,7 +618,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     if (!entry?.items || !this.actions.length || !this.selectionListeners.size) return
     let question
     try {
-      const selection = this.selectionOf(win, entry)
+      const selection = this.selectionOf(entry, selectedMailsOf(win))
       const key = JSON.stringify(selection)
       if (key === entry.question?.key) return
       question = { key }
@@ -624,8 +642,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   }
 
   /** Was das Hintergrundskript wissen muss; Mails desselben Ordners ergeben dieselbe Auswahl. */
-  selectionOf(win, entry) {
-    const mails = selectedMailsOf(win)
+  selectionOf(entry, mails) {
     const isMoving =
       Boolean(entry.currentRun) ||
       (this.movingMails.size > 0 && mails.some((mail) => this.movingMails.has(mailKeyOf(mail))))
@@ -660,6 +677,53 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     const win = item.ownerDocument.defaultView
     const entry = this.windows.get(win)
     if (entry.currentRun) return
+    this.start(win, entry, item.getAttribute('item-id').slice(PREFIX.length))
+  }
+
+  mainWindowOf(windowId) {
+    const { windowManager } = this.extension
+    return [...this.windows.keys()].find((win) => windowManager.getWrapper(win)?.id === windowId)
+  }
+
+  /** Was das Befehlsmenü wissen muss; die Nummer eines anderen Fensters ergibt `null`. */
+  async menuState(windowId) {
+    // Ohne Nummer kommt das Menü nicht aus einem Hauptfenster; dann muss klar sein, welches gilt
+    if (windowId === null && this.windows.size > 1) {
+      return { windowId: null, selection: '', refusals: {} }
+    }
+    const win = windowId === null ? [...this.windows.keys()][0] : this.mainWindowOf(windowId)
+    if (!win) return null
+    // Beides vor dem ersten «await»: Fingerabdruck und Gründe gelten für dieselben Mails
+    const mails = selectedMailsOf(win)
+    const question = this.selectionOf(this.windows.get(win), mails)
+    const selection = fingerprintOf(mails)
+    const refusals = { ...(await this.refusalsFor(JSON.stringify(question), question)) }
+    return { windowId: this.extension.windowManager.getWrapper(win).id, selection, refusals }
+  }
+
+  /**
+   * Für das Befehlsmenü derselbe Weg wie beim Klick, aber nur für die Mails, für die `selection`
+   * steht. Ergibt `null`, sobald das Verschieben beginnt, sonst den Text, warum es nicht geht.
+   */
+  runFromMenu(id, windowId, selection) {
+    const action = this.actions.find((candidate) => candidate.id === id)
+    if (!action) return this.text('mailActionGone')
+    const win = this.mainWindowOf(windowId)
+    if (!win) return this.text('mailActionWindowGone', action.name)
+    const entry = this.windows.get(win)
+    if (entry.currentRun) return this.text('mailActionStillMoving', action.name)
+    return new Promise((answer) => this.start(win, entry, id, { selection, answer }))
+  }
+
+  /** `menu` nur aus dem Befehlsmenü: `selection` und `answer` für die Antwort dorthin */
+  start(win, entry, id, menu) {
+    // Vor der Sperre: Was hier fehlt, gäbe das Fenster nicht mehr frei
+    const action = this.actions.find((candidate) => candidate.id === id)
+    if (!action) {
+      menu?.answer(this.text('mailActionGone'))
+      return
+    }
+    const { name } = action
     const currentRun = {}
     entry.currentRun = currentRun
     // Nach dem Aufgeben kann schon der nächste Vorgang laufen; dessen Sperre bleibt
@@ -669,15 +733,18 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
       this.scheduleRefresh(win)
     }
     this.scheduleRefresh(win)
-    this.run(win, item.getAttribute('item-id').slice(PREFIX.length), release)
-      .catch((error) => report('Quick Action ist fehlgeschlagen', error))
+    this.run(win, id, name, release, menu)
+      .catch((error) => {
+        report('Quick Action ist fehlgeschlagen', error)
+        // Begann das Verschieben, ist die Antwort längst gegeben, und diese hier zählt nicht
+        menu?.answer(this.text('mailActionNothingMoved', name))
+      })
       .finally(release)
   }
 
   /** Läuft ab der Antwort des Hintergrundskripts ohne dieses: Thunderbird beendet es mittendrin. */
-  async run(win, id, release) {
+  async run(win, id, name, release, menu) {
     const { clearTimeout, setTimeout } = timers()
-    const { name } = this.actions.find((action) => action.id === id)
     let notice = Promise.resolve()
     // Eine nach der andern, sonst stünden zwei Meldungen da
     const sayNext = (text) => {
@@ -686,7 +753,11 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
         .catch((error) => report('Meldung einer Quick Action fehlt', error))
       return notice
     }
-    const slowTimer = setTimeout(() => sayNext(this.text('mailActionMoving', name)), SLOW_MS)
+    let isSlow = false
+    const slowTimer = setTimeout(() => {
+      isSlow = true
+      sayNext(this.text('mailActionMoving', name))
+    }, SLOW_MS)
     let stuckTimer
     const gaveUp = new Promise((resolve) => {
       stuckTimer = setTimeout(() => {
@@ -695,18 +766,31 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
         resolve()
       }, this.giveUpAfterMs)
     })
-    const result = await this.moveSelection(win, id, name, gaveUp)
+    let hasBegun = false
+    const begin = () => {
+      hasBegun = true
+      menu?.answer(null)
+    }
+    const result = await this.moveSelection(win, id, name, { gaveUp, begin, menu })
     clearTimeout(slowTimer)
     clearTimeout(stuckTimer)
-    await sayNext(result)
+    // Solange nichts verschoben wird, wartet das Menü und zeigt die Absage selbst
+    if (menu && !hasBegun) {
+      menu.answer(result)
+      // Die Meldung zu einer früheren Quick Action bleibt stehen
+      if (isSlow) await sayNext(null)
+    } else await sayNext(result)
   }
 
   /** Verschiebt, was jetzt markiert ist. Ergibt den Text für den User; `null`, wenn alles klappte. */
-  async moveSelection(win, id, name, gaveUp) {
+  async moveSelection(win, id, name, { gaveUp, begin, menu }) {
     let mails
     try {
       // Vor dem ersten «await»: Danach kann schon etwas anderes markiert sein
       mails = selectedMailsOf(win)
+      if (menu && fingerprintOf(mails) !== menu.selection) {
+        return this.text('mailActionOtherMails', name)
+      }
     } catch (error) {
       report('Quick Action ist fehlgeschlagen', error)
       return this.text('mailActionNothingMoved', name)
@@ -717,14 +801,14 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     for (const key of keys) this.movingMails.add(key)
     this.scheduleRefreshAll()
     try {
-      return await this.moveMarked(win, id, name, mails, gaveUp)
+      return await this.moveMarked(win, id, name, mails, { gaveUp, begin })
     } finally {
       for (const key of keys) this.movingMails.delete(key)
       this.scheduleRefreshAll()
     }
   }
 
-  async moveMarked(win, id, name, mails, gaveUp) {
+  async moveMarked(win, id, name, mails, { gaveUp, begin }) {
     let target
     try {
       const answer = await this.ask(id, this.extension.windowManager.getWrapper(win).id, mails)
@@ -735,6 +819,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
       report('Quick Action ist fehlgeschlagen', error)
       return this.text('mailActionNothingMoved', name)
     }
+    begin()
     let watch
     try {
       watch = this.watchServer(win, name, mails)
@@ -852,7 +937,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   }
 
   renderAll(win, { refusals = {} }) {
-    for (const action of this.actions) this.render(win.document, action, refusals[action.id])
+    for (const action of this.actions) this.render(win.document, action, refusals[action.id]?.text)
   }
 
   clearWindow(win, entry) {
@@ -901,13 +986,8 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
           this.scheduleRefreshAll()
         },
         recheckButtons: async () => this.forgetAnswers(),
-        getRefusals: async (windowId) => {
-          const { window: win } = this.extension.windowManager.get(windowId)
-          const entry = this.windows.get(win)
-          if (!entry) return {}
-          const selection = this.selectionOf(win, entry)
-          return { ...(await this.refusalsFor(JSON.stringify(selection), selection)) }
-        },
+        getMenuState: (windowId) => this.menuState(windowId),
+        runAction: async (id, windowId, selection) => this.runFromMenu(id, windowId, selection),
         onSelectionChanged: eventApi('onSelectionChanged'),
         onClicked: eventApi('onClicked'),
       },

@@ -6,7 +6,11 @@ import {
   type TargetFolder,
 } from '../core/mail-actions/block-reason'
 import type { MailAction } from '../core/mail-actions/mail-actions'
-import type { MailActionAnswer, MailActionRefusals } from '../platform/mail-action-buttons'
+import type {
+  MailActionAnswer,
+  MailActionRefusal,
+  MailActionRefusals,
+} from '../platform/mail-action-buttons'
 
 export interface DecisionOps {
   loadActions(): Promise<MailAction[]>
@@ -29,11 +33,11 @@ export async function decideMailAction(
   if (!action) throw new Error(`Quick Action ${id} gibt es nicht`)
   // Ob schon verschoben wird, prüft das Experiment selbst, im Augenblick des Klicks
   const refusal = await refusalOf(action, { sources, isMoving: false }, ops)
-  if (refusal) return { refusal }
+  if (refusal) return { refusal: refusal.text }
   return { target: { accountId: action.accountId, folderPath: action.folderPath } }
 }
 
-/** Je Quick Action der Text, warum sie jetzt nichts tun darf, oder `null`, wenn sie frei ist */
+/** Je Quick Action, warum sie jetzt nichts tun darf, oder `null`, wenn sie frei ist */
 export async function mailActionRefusals(
   selection: MailSelection,
   ops: DecisionOps,
@@ -50,10 +54,10 @@ async function refusalOf(
   action: MailAction,
   selection: MailSelection,
   ops: DecisionOps,
-): Promise<string | null> {
+): Promise<MailActionRefusal | null> {
   const target = await ops.findTarget(action)
   const reason = ops.areTargetsCurrent()
     ? blockReasonOf(action, selection, target)
     : 'targetUncertain'
-  return reason && ops.refusalText(reason, action)
+  return reason && { reason, text: ops.refusalText(reason, action) }
 }

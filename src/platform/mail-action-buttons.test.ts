@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  loadMailActionRefusals,
+  loadMenuState,
   onMailActionClicked,
   onMailSelectionChanged,
   recheckMailActionButtons,
@@ -77,27 +77,20 @@ describe('Knöpfe der Quick Actions', () => {
   it('gibt weiter, was neu markiert ist, und antwortet der Leiste mit den Gründen', async () => {
     const addListener = vi.fn()
     vi.stubGlobal('messenger', { mailActions: { onSelectionChanged: { addListener } } })
-    const refusals = vi.fn(async () => ({ a1: 'geht nicht', a2: null }))
+    const refusal = { reason: 'moving' as const, text: 'geht nicht' }
+    const refusals = vi.fn(async () => ({ a1: refusal, a2: null }))
     const selection = { sources: [], isMoving: false }
 
     onMailSelectionChanged(refusals)
     const [listener] = addListener.mock.calls[0] ?? []
 
-    expect(await listener(selection)).toEqual({ a1: 'geht nicht', a2: null })
+    expect(await listener(selection)).toEqual({ a1: refusal, a2: null })
     expect(refusals).toHaveBeenCalledWith(selection)
-  })
-
-  it('nennt für ein Hauptfenster je Quick Action den Grund oder «frei»', async () => {
-    const getRefusals = vi.fn(async () => ({ a1: 'geht nicht', a2: null }))
-    vi.stubGlobal('messenger', { mailActions: { getRefusals } })
-
-    expect(await loadMailActionRefusals(7)).toEqual({ a1: 'geht nicht', a2: null })
-    expect(getRefusals).toHaveBeenCalledWith(7)
   })
 
   it('bleibt ohne Experiment still', async () => {
     vi.stubGlobal('messenger', {})
-    expect(await loadMailActionRefusals(7)).toEqual({})
+    expect(await loadMenuState(7)).toBeNull()
     await expect(recheckMailActionButtons()).resolves.toBeUndefined()
     expect(() => onMailSelectionChanged(vi.fn())).not.toThrow()
 

@@ -3,7 +3,16 @@ import { type Command, shortcutsOf } from '../../core/commands/registry'
 import { searchCommands } from '../../core/commands/search'
 import { formatShortcut } from '../../core/commands/shortcut'
 import { addonOf, LINUS_MAIL_ID } from '../../linus-common/addons'
-import { MENU_RECENT_TITLE, type MenuGroupKind, menuGroups } from '../../linus-common/commands'
+import {
+  blockedLast,
+  byTitle,
+  MENU_RECENT_TITLE,
+  type MenuGroupKind,
+  menuGroups,
+} from '../../linus-common/commands'
+import { FolderIcon } from '../../linus-common/FolderIcon'
+import { useMenuChoice } from '../../linus-common/menu-choice'
+import { type QuickActionCommand, quickActionTitle } from '../../linus-common/quick-action-commands'
 import type { App } from '../app'
 import { useDraggable } from './drag-dialog'
 import { Icon } from './Icon'
@@ -18,6 +27,30 @@ interface Entry {
   origin?: string
   /** Dessen Tastenkürzel, nur zur Anzeige */
   keys?: string
+  quickAction?: QuickActionCommand
+}
+
+/** «tabelle 4x3» steht neben dem Befehl ohne Angabe */
+const keyOf = ({ command, argument }: Entry): string => `${command.id} ${argument ?? ''}`
+const isBlocked = ({ quickAction }: Entry): boolean => quickAction?.blocked === true
+
+/** Die Quick Actions gehören zu den eigenen Befehlen, wirken aber im Hauptfenster. */
+function quickActionEntries(app: App): Entry[] {
+  const menu = app.quickActionMenu
+  if (!menu) return []
+  return byTitle(menu.actions, ({ name }) => name).map((quickAction) => {
+    const label = quickActionTitle(quickAction)
+    return {
+      command: {
+        id: `quick-action:${quickAction.id}`,
+        label,
+        keywords: quickAction.keywords ?? [],
+        run: () => app.runQuickAction(menu, quickAction.id),
+      },
+      label,
+      quickAction,
+    }
+  })
 }
 
 /** Die Befehle der anderen Linus-Add-ins als Einträge; ausgeführt werden sie dort. */
@@ -65,7 +98,7 @@ const ownCommands = (app: App): Command<App>[] =>
 export function paletteGroups(app: App): EntryGroup[] {
   const isInTable = app.table !== null
   const own = ownCommands(app).map((command): Entry => ({ command, label: command.label }))
-  return menuGroups([...own, ...siblingEntries(app)], {
+  return menuGroups([...own, ...quickActionEntries(app), ...siblingEntries(app)], {
     keyOf: (entry) => entry.command.id,
     titleOf: (entry) => entry.label,
     addonOf: (entry) => entry.origin ?? null,
@@ -80,7 +113,7 @@ export function paletteGroups(app: App): EntryGroup[] {
 
 /**
  * Ohne Suchwort: die Befehle in der Reihenfolge ihrer Gruppen (`paletteGroups`). Mit Suchwort:
- * zuerst Befehle mit Parameter («tabelle 4x3»), dann der beste Treffer.
+ * zuerst Befehle mit Parameter («tabelle 4x3»), dann der beste Treffer, Gesperrtes zuletzt.
  */
 export function paletteEntries(app: App, query: string): Entry[] {
   if (!query.trim()) return paletteGroups(app).flatMap((group) => group.entries)
@@ -90,18 +123,19 @@ export function paletteEntries(app: App, query: string): Entry[] {
     return match ? [{ command, ...match }] : []
   })
   const isInTable = app.table !== null
-  const foreign = new Map(siblingEntries(app).map((entry) => [entry.command, entry]))
-  const found = searchCommands([...commands, ...foreign.keys()], query, {
+  const others = new Map(
+    [...quickActionEntries(app), ...siblingEntries(app)].map((entry) => [entry.command, entry]),
+  )
+  const found = searchCommands([...commands, ...others.keys()], query, {
     recent: app.settings.recentCommands,
     isRelevant: ({ group }) => isInTable && group === 'table',
-  }).map((command): Entry => foreign.get(command) ?? { command, label: command.label })
-  return [...parsed, ...found].slice(0, MAX_RESULTS)
+  }).map((command): Entry => others.get(command) ?? { command, label: command.label })
+  return blockedLast([...parsed, ...found], isBlocked).slice(0, MAX_RESULTS)
 }
 
 /** Befehlspalette: jede Funktion per Tastatur. */
 export function Palette({ app }: { app: App }) {
   const [query, setQuery] = useState('')
-  const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const paletteRef = useRef<HTMLDivElement>(null)
@@ -110,47 +144,59 @@ export function Palette({ app }: { app: App }) {
   const groups = query.trim() ? null : paletteGroups(app)
   const entries = groups ? groups.flatMap((group) => group.entries) : paletteEntries(app, query)
   const places = new Map(entries.map((entry, i) => [entry, i]))
+  const choice = useMenuChoice(entries, { keyOf, isBlocked })
+  // Keine Vorauswahl (Q18): `index` ist -1, bis der User eine Zeile gewählt hat
+  const { index, hold } = choice
 
   useLayoutEffect(() => {
     inputRef.current?.focus()
   }, [])
-  useEffect(() => app.refreshSiblingCommands(), [app])
+  // Vor dem ersten Zeichnen: Sonst blitzten die Quick Actions vom letzten Öffnen auf
+  useLayoutEffect(() => app.refreshPalette(hold), [app])
+  // Ohne gewählte Zeile steht die Liste nach dem Tippen wieder am Anfang, beim besten Treffer
   useEffect(() => {
-    listRef.current?.querySelector(`#palette-${index}`)?.scrollIntoView({ block: 'nearest' })
-  }, [index])
+    const line = index < 0 ? null : listRef.current?.querySelector(`#palette-${index}`)
+    if (line) line.scrollIntoView({ block: 'nearest' })
+    else listRef.current?.scrollTo({ top: 0 })
+  }, [index, query])
 
   const close = () => {
     app.update({ palette: false })
     app.editor?.focus()
   }
   const run = (entry: Entry | undefined) => {
-    if (!entry) return
+    if (!entry || isBlocked(entry)) return
     close()
-    if (entry.origin) {
+    if (entry.origin || entry.quickAction) {
       app.rememberCommand(entry.command.id)
       entry.command.run(app)
     } else app.run(entry.command.id, entry.argument)
   }
   const line = (entry: Entry) => {
-    const { command, label, argument, origin, keys } = entry
+    const { command, label, origin, keys, quickAction } = entry
     const i = places.get(entry) ?? 0
     const [shortcut] = shortcutsOf(command)
     return (
-      // biome-ignore lint/a11y/useKeyWithClickEvents: Die Tastatur bedient das Suchfeld
       <div
-        key={`${command.id} ${argument ?? ''}`}
+        key={keyOf(entry)}
         id={`palette-${i}`}
         role="option"
         tabIndex={-1}
         aria-selected={i === index}
+        aria-disabled={quickAction?.blocked}
         class={i === index ? 'entry active' : 'entry'}
         data-command={command.id}
-        onMouseMove={() => setIndex(i)}
+        title={quickAction?.hint}
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => run(entry)}
+        {...choice.rowEvents(() => run(entry))}
       >
-        <Icon name={command.icon ?? ''} />
+        {quickAction ? (
+          <FolderIcon color={quickAction.color} />
+        ) : (
+          <Icon name={command.icon ?? ''} />
+        )}
         <span class="menu-label">{label}</span>
+        {quickAction && <small class="detail">{quickAction.detail}</small>}
         {origin && <small class="origin">{origin}</small>}
         {shortcut && <kbd>{formatShortcut(shortcut)}</kbd>}
         {keys && <kbd>{keys}</kbd>}
@@ -176,17 +222,18 @@ export function Palette({ app }: { app: App }) {
           role="combobox"
           aria-expanded="true"
           aria-controls="palette-list"
-          aria-activedescendant={`palette-${index}`}
+          aria-activedescendant={index < 0 ? undefined : `palette-${index}`}
           aria-label="Befehl suchen"
           placeholder="Was möchtest du tun? z. B. «tabelle 4x3», «farbe rot»"
           value={query}
           onInput={(event) => {
             setQuery(event.currentTarget.value)
-            setIndex(0)
+            choice.reset()
           }}
           onKeyDown={(event) => {
             const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[event.key]
-            if (step) setIndex(Math.max(0, Math.min(entries.length - 1, index + step)))
+            if (step) choice.step(step)
+            // Ohne gewählte Zeile tut Enter nichts
             else if (event.key === 'Enter') run(entries[index])
             else if (event.key === 'Escape' || event.key === 'F1') close()
             else return

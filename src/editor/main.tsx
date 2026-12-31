@@ -42,6 +42,7 @@ import {
 import { parseEditorLaunchParams, parseSignatureIdentity } from '../platform/editor-launch'
 import { getMessage } from '../platform/i18n'
 import { loadSignature, saveSignature } from '../platform/identities'
+import { quickActionCommandsAccess } from '../platform/mail-action-menu'
 import { connectEditorMenu } from '../platform/menus'
 import { loadMailHeader } from '../platform/messages'
 import { requestClipboard } from '../platform/permissions'
@@ -482,6 +483,7 @@ async function start(root: HTMLElement): Promise<void> {
         about: loadSiblingAbout,
       },
       quickActions: quickActionsAccess,
+      quickActionCommands: quickActionCommandsAccess,
       siblingCommands: { load: loadSiblingCommands, run: runSiblingCommand },
       ...(target.purpose !== 'signature' && {
         findTime: async () =>

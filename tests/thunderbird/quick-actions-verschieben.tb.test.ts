@@ -200,6 +200,29 @@ describe('Klick auf eine Quick Action', () => {
     await expect.poll(() => list.contents('Langsam-Ziel'), POLL).toEqual(['L1', 'L2'])
   })
 
+  it('sperrt das Fenster nicht, wenn es die angeklickte Quick Action nicht mehr gibt', async () => {
+    await list.createFolder('Ohne Aktion', mailsOf('W1'))
+    await list.createFolder('Ohne-Aktion-Ziel')
+    await target('Ohne-Aktion-Ziel')
+    await list.open('Ohne Aktion')
+    await list.select(['W1'])
+    await list.untilFree()
+
+    await list.run(
+      `const button = mainWindows()[0].document.querySelector(
+         '#unifiedToolbarContent li[item-id="' + PREFIX + arguments[0] + '"] button');
+       const item = button.closest('li');
+       item.setAttribute('item-id', PREFIX + 'gibt-es-nicht');
+       button.click();
+       item.setAttribute('item-id', PREFIX + arguments[0]);`,
+      [ACTION.id],
+    )
+    await expectNoFurtherMove('Ohne Aktion', unread('W1'))
+
+    await list.press()
+    await expect.poll(() => list.contents('Ohne-Aktion-Ziel'), POLL).toEqual(['W1'])
+  })
+
   it('verschiebt nichts und sagt es, wenn eine der Mails aus einem anderen Fenster schon unterwegs ist', async () => {
     await list.createFolder('Vergeben', mailsOf('T1', 'T2', 'T3'))
     await list.createFolder('Vergeben-Ziel')

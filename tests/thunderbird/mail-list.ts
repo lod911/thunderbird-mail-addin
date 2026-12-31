@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import type { MailAction } from '../../src/core/mail-actions/mail-actions'
+import type { MailActionMenuState } from '../../src/platform/mail-action-buttons'
 import { QuickActionBar } from './quick-action-bar'
 import { ADDON_ID } from './thunderbird'
 
@@ -225,29 +226,48 @@ export class MailList extends QuickActionBar {
     )
   }
 
-  /** Was das Hintergrundskript über die Knöpfe eines Hauptfensters erfährt */
-  refusals(windowIndex: number): Promise<Record<string, string | null>> {
+  /** Ruft das Experiment aus dem Hintergrundskript auf, wie das Befehlsmenü */
+  private callFromBackground<T>(name: string, ...args: unknown[]): Promise<T> {
     return this.run(
       `
       const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
-      const windowId = extension.windowManager.getWrapper(mainWindows()[arguments[0]]).id;
       await extension.wakeupBackground();
       const { messageManager } = extension.backgroundContext.xulBrowser;
       const answer = new Promise((resolve) => {
-        messageManager.addMessageListener('quick-action-refusals', function listener({ data }) {
-          messageManager.removeMessageListener('quick-action-refusals', listener);
+        messageManager.addMessageListener('mail-actions-answer', function listener({ data }) {
+          messageManager.removeMessageListener('mail-actions-answer', listener);
           resolve(data);
         });
       });
+      const [name, args] = arguments;
       messageManager.loadFrameScript('data:,' + encodeURIComponent(
-        'content.wrappedJSObject.messenger.mailActions.getRefusals(' + windowId + ')'
+        '(async () => content.wrappedJSObject.messenger.mailActions.' + name
+        + '(...Cu.cloneInto(' + JSON.stringify(args) + ', content)))()'
         + '.then((r) => JSON.stringify(r), (e) => JSON.stringify({ error: String(e) }))'
-        + '.then((text) => sendAsyncMessage("quick-action-refusals", text))',
+        + '.then((text) => sendAsyncMessage("mail-actions-answer", text))',
       ), false);
       return JSON.parse(await answer);
       `,
+      [name, args],
+    )
+  }
+
+  windowId(windowIndex: number): Promise<number> {
+    return this.run(
+      `return WebExtensionPolicy.getByID('${ADDON_ID}').extension
+        .windowManager.getWrapper(mainWindows()[arguments[0]]).id;`,
       [windowIndex],
     )
+  }
+
+  /** Was das Befehlsmenü über ein Fenster erfährt; `null`: Es kam aus keinem Hauptfenster */
+  menuState(windowId: number | null): Promise<MailActionMenuState | null> {
+    return this.callFromBackground('getMenuState', windowId)
+  }
+
+  /** Führt eine Quick Action aus dem Befehlsmenü aus */
+  runFromMenu(id: string, windowId: number, selection: string): Promise<string | null> {
+    return this.callFromBackground('runAction', id, windowId, selection)
   }
 
   /** Öffnet die Mail in einem eigenen Tab, wie nach einem Doppelklick. */

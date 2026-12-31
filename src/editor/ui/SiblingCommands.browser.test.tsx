@@ -116,8 +116,10 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
     ])
     expect(entries().filter((entry) => entry.command === 'text.bold')).toHaveLength(1)
     expect(lines().slice(-2)).toEqual(['[Linus-Suche]', 'Direkt suchen …'])
-    expect(container.querySelector('.palette .entry.active .menu-label')?.textContent).toBe(
-      'Suche …',
+    // Keine Vorauswahl (Q18), auch nicht, nachdem «Suche …» nachgekommen ist
+    expect(container.querySelector('.palette .entry.active')).toBeNull()
+    expect(container.querySelector('.palette input')?.getAttribute('aria-activedescendant')).toBe(
+      null,
     )
   })
 
@@ -138,14 +140,55 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
     const { container } = await open([SEARCH], true, ['text.bold'])
     const active = () => container.querySelector('.palette .entry.active .menu-label')?.textContent
 
+    expect(active()).toBeUndefined()
+    await userEvent.keyboard('{ArrowDown}')
+    await nextFrame()
     expect(active()).toBe('Fett')
     await userEvent.keyboard('{ArrowDown}')
     await nextFrame()
     expect(active()).not.toBe('Fett')
     expect(container.querySelector('.palette .entry.active')?.id).toBe('palette-1')
-    await userEvent.keyboard('{ArrowUp}{Enter}')
+    await userEvent.keyboard('{ArrowUp}')
+    await nextFrame()
+    await userEvent.keyboard('{Enter}')
     await nextFrame()
     expect(container.querySelector('.palette')).toBeNull()
+  })
+
+  it('wählt mit dem Pfeil nach oben zuerst die letzte Zeile; nach dem Tippen ist nichts gewählt (Q18)', async () => {
+    const { container, entries } = await open([SEARCH], true, ['text.bold'])
+    const active = () =>
+      container.querySelector<HTMLElement>('.palette .entry.active')?.dataset.command
+
+    await userEvent.keyboard('{ArrowUp}')
+    await nextFrame()
+    expect(active()).toBe(entries().at(-1)?.command)
+
+    await userEvent.keyboard('direkt suchen')
+    await nextFrame()
+    expect(active()).toBeUndefined()
+    await userEvent.keyboard('{ArrowDown}')
+    await nextFrame()
+    expect(active()).toBe('sibling:search-addin@lod911:quick')
+
+    await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
+    await nextFrame()
+    expect(active()).toBeUndefined()
+  })
+
+  it('tut mit Enter nichts, solange keine Zeile gewählt ist (Q18)', async () => {
+    const { container, siblingCommands, root } = await open([SEARCH], true, ['text.bold'])
+
+    await userEvent.keyboard('{Enter}')
+    await nextFrame()
+    await userEvent.keyboard('direkt suchen')
+    await nextFrame()
+    await userEvent.keyboard('{Enter}')
+    await nextFrame()
+
+    expect(container.querySelector('.palette')).not.toBeNull()
+    expect(siblingCommands.run).not.toHaveBeenCalled()
+    expect(root.querySelector('strong, b')).toBeNull()
   })
 
   it('zeigt mit Suchwort keine Gruppen: der beste Treffer zuerst', async () => {
@@ -179,6 +222,8 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
 
     await userEvent.keyboard('direkt suchen')
     await nextFrame()
+    await userEvent.keyboard('{ArrowDown}')
+    await nextFrame()
     await userEvent.keyboard('{Enter}')
     await nextFrame()
 
@@ -193,7 +238,11 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
   it('sagt es, wenn das andere Add-in den Befehl nicht ausführt', async () => {
     const { app } = await open([SEARCH], false)
 
-    await userEvent.keyboard('direkt suchen{Enter}')
+    await userEvent.keyboard('direkt suchen')
+    await nextFrame()
+    await userEvent.keyboard('{ArrowDown}')
+    await nextFrame()
+    await userEvent.keyboard('{Enter}')
     await vi.waitFor(() => expect(app.view.message?.isError).toBe(true))
 
     expect(app.view.message?.text).toContain('Linus-Suche')

@@ -154,5 +154,65 @@
   "mailActionStuck": {
     "message": "«$1» dauert ungewöhnlich lange. Sieh im alten Ordner und im Zielordner nach, wo die Mails liegen.",
     "description": "Meldung im Hauptfenster, wenn das Verschieben nach fünf Minuten nicht beendet ist; $1 ist der Name der Quick Action"
+  },
+  "mailActionOtherMails": {
+    "message": "«$1» geht nicht: Inzwischen ist etwas anderes markiert.",
+    "description": "Meldung im Befehlsmenü, wenn im Hauptfenster nicht mehr dieselben Mails markiert sind wie beim Öffnen des Menüs; $1 ist der Name der Quick Action"
+  },
+  "mailActionWindowGone": {
+    "message": "«$1» geht nicht: Das Hauptfenster ist geschlossen.",
+    "description": "Meldung im Befehlsmenü, wenn das Hauptfenster mit den markierten Mails nicht mehr offen ist; $1 ist der Name der Quick Action"
+  },
+  "mailActionSeveralWindows": {
+    "message": "«$1» geht nicht: Es sind mehrere Hauptfenster offen.",
+    "description": "Tooltip im Befehlsmenü des Editors, wenn nicht klar ist, welche Mails gemeint sind; $1 ist der Name der Quick Action"
+  },
+  "mailActionGone": {
+    "message": "Diese Quick Action wurde inzwischen gelöscht.",
+    "description": "Meldung im Befehlsmenü nach der Wahl einer gelöschten Quick Action"
+  },
+  "mailActionMenuFailed": {
+    "message": "Die Quick Action hat nicht geklappt. Sieh nach, ob die Mails verschoben wurden.",
+    "description": "Meldung im Befehlsmenü nach einem unerwarteten Fehler"
+  },
+  "mailActionShortTargetUncertain": {
+    "message": "Zielordner unklar",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortFolderMissing": {
+    "message": "Zielordner fehlt",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortFolderReadOnly": {
+    "message": "Zielordner nimmt keine Mails an",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortNothingSelected": {
+    "message": "Keine Mail markiert",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortSeveralAccounts": {
+    "message": "Mails aus mehreren Konten",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortOtherAccount": {
+    "message": "Nur für Mails aus $1",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; $1 ist das Konto der Quick Action"
+  },
+  "mailActionShortAlreadyThere": {
+    "message": "Schon im Zielordner",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortSourceReadOnly": {
+    "message": "Mails lassen sich nicht verschieben",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortStillMoving": {
+    "message": "Mails werden gerade verschoben",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü; kurz halten"
+  },
+  "mailActionShortSeveralWindows": {
+    "message": "Mehrere Hauptfenster offen",
+    "description": "Rechts in der Zeile einer gesperrten Quick Action im Befehlsmenü des Editors; kurz halten"
   }
 }

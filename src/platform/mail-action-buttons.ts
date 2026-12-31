@@ -1,12 +1,26 @@
-import type { MailSelection, MailSource } from '../core/mail-actions/block-reason'
+import type { BlockReason, MailSelection, MailSource } from '../core/mail-actions/block-reason'
 import type { FolderPlace } from '../core/mail-actions/follow-folder'
 import { type MailAction, parseMailActions } from '../core/mail-actions/mail-actions'
 
 /** Zielordner, in den das Experiment die Mails verschiebt, oder der Text, warum es nichts tut */
 export type MailActionAnswer = { target: FolderPlace } | { refusal: string }
 
-/** Je Quick Action der Text, warum sie nichts tun darf, oder `null`, wenn sie frei ist */
-export type MailActionRefusals = Record<string, string | null>
+export interface MailActionRefusal {
+  reason: BlockReason
+  text: string
+}
+
+/** Je Quick Action, warum sie nichts tun darf, oder `null`, wenn sie frei ist */
+export type MailActionRefusals = Record<string, MailActionRefusal | null>
+
+/** Was in einem Hauptfenster markiert ist und was die Quick Actions damit dürfen */
+export interface MailActionMenuState {
+  /** `null`: Es sind mehrere Hauptfenster offen, und keines war gemeint */
+  windowId: number | null
+  /** Steht für genau die markierten Mails */
+  selection: string
+  refusals: MailActionRefusals
+}
 
 type SelectionListener = (selection: MailSelection) => Promise<MailActionRefusals>
 
@@ -19,7 +33,8 @@ type ClickListener = (
 interface MailActionsApi {
   setButtons(buttons: Pick<MailAction, 'id' | 'name' | 'color'>[]): Promise<void>
   recheckButtons(): Promise<void>
-  getRefusals(windowId: number): Promise<MailActionRefusals>
+  getMenuState(windowId: number | null): Promise<MailActionMenuState | null>
+  runAction(id: string, windowId: number, selection: string): Promise<string | null>
   onClicked: { addListener(listener: ClickListener): void }
   onSelectionChanged: { addListener(listener: SelectionListener): void }
 }
@@ -65,7 +80,28 @@ export async function recheckMailActionButtons(): Promise<void> {
   await api()?.recheckButtons()
 }
 
-/** Was die Knöpfe dieses Hauptfensters jetzt sagen, für das, was dort gerade markiert ist */
-export async function loadMailActionRefusals(windowId: number): Promise<MailActionRefusals> {
-  return (await api()?.getRefusals(windowId)) ?? {}
+/**
+ * Dieselben Gründe wie an den Knöpfen, für das, was gerade markiert ist
+ *
+ * @param windowId `null`: das Hauptfenster, wenn nur eines offen ist
+ * @returns `null`: Es ist kein Hauptfenster
+ */
+export async function loadMenuState(windowId: number | null): Promise<MailActionMenuState | null> {
+  return (await api()?.getMenuState(windowId)) ?? null
+}
+
+/**
+ * Wie ein Klick auf den Knopf, aber nur, wenn noch genau die Mails markiert sind, für die
+ * `selection` steht. Endet, sobald das Verschieben beginnt; was danach kommt, meldet das Hauptfenster.
+ *
+ * @returns Der Text, warum nichts verschoben wird, sonst `null`
+ */
+export async function runMailAction(
+  id: string,
+  windowId: number,
+  selection: string,
+): Promise<string | null> {
+  const mailActions = api()
+  if (!mailActions) throw new Error('Das Experiment der Quick Actions fehlt')
+  return mailActions.runAction(id, windowId, selection)
 }

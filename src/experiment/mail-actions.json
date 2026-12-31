@@ -31,18 +31,31 @@
         "parameters": []
       },
       {
-        "name": "getRefusals",
+        "name": "getMenuState",
         "type": "function",
         "async": true,
-        "description": "Je Knopf (Kennung) der Text, warum er in diesem Hauptfenster jetzt nichts tun kann, oder null.",
-        "parameters": [{ "name": "windowId", "type": "integer" }]
+        "description": "Für das Befehlsmenü: das Hauptfenster (windowId), ein Fingerabdruck der dort markierten Mails (selection) und je Knopf (Kennung) der Grund mit Text, warum er jetzt nichts tun kann, oder null (refusals). Ohne Nummer gilt das einzige Hauptfenster; sind mehrere offen, ist windowId null. Ergibt null, wenn die Nummer kein Hauptfenster ist.",
+        "parameters": [
+          { "name": "windowId", "choices": [{ "type": "integer" }, { "type": "null" }] }
+        ]
+      },
+      {
+        "name": "runAction",
+        "type": "function",
+        "async": true,
+        "description": "Wie ein Klick auf den Knopf, aber nur, wenn in diesem Hauptfenster noch genau die Mails markiert sind, für die der Fingerabdruck steht. Ergibt null, sobald das Verschieben beginnt, oder den Text, warum nichts verschoben wird.",
+        "parameters": [
+          { "name": "id", "type": "string", "pattern": "^[\\w-]+$" },
+          { "name": "windowId", "type": "integer" },
+          { "name": "selection", "type": "string" }
+        ]
       }
     ],
     "events": [
       {
         "name": "onSelectionChanged",
         "type": "function",
-        "description": "In einem Hauptfenster sind Mails anderer Ordner markiert, oder ein Verschieben beginnt oder endet. Der Zuhörer antwortet je Knopf (Kennung) mit dem Text, warum er grau sein soll, oder mit null. Dieselbe Frage kommt erst wieder, wenn sich Ordner oder Knöpfe ändern.",
+        "description": "In einem Hauptfenster sind Mails anderer Ordner markiert, oder ein Verschieben beginnt oder endet. Der Zuhörer antwortet je Knopf (Kennung) mit Grund und Text, warum er grau sein soll, oder mit null. Dieselbe Frage kommt erst wieder, wenn sich Ordner oder Knöpfe ändern.",
         "parameters": [
           {
             "name": "selection",

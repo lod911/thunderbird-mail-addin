@@ -1623,6 +1623,38 @@ button:disabled {
   cursor: pointer;
 }
 
+/* Die Maus hebt nur hervor; gewählt wird mit den Pfeiltasten (Q18) */
+.palette .entry:hover {
+  background: var(--surface-hover);
+}
+
 .palette .entry.active {
   background: var(--accent-soft);
+}
+
+/* Quick Actions: Ordnersymbol in ihrer Farbe, rechts das Konto oder der Grund */
+.palette .entry .qicon {
+  /* Eine dunkle Farbe wäre auf dunklem Grund kaum zu sehen: Dort gilt eine Mindesthelligkeit */
+  color: light-dark(var(--qicon-color), oklch(from var(--qicon-color) max(l, 0.7) c h));
+}
+
+.palette .entry .qicon + .menu-label {
+  flex: none;
+}
+
+.palette .entry .detail {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette .entry[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.palette .entry[aria-disabled="true"] .qicon {
+  opacity: 0.4;
 }

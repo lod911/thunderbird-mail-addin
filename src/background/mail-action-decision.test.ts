@@ -66,15 +66,16 @@ describe('mailActionRefusals', () => {
     const mails = { sources: [{ ...inbox, folderPath: '/Anderswo' }], isMoving: false }
 
     expect(await mailActionRefusals(mails, createOps())).toEqual({
-      a0: 'Archiv: alreadyThere',
+      a0: { reason: 'alreadyThere', text: 'Archiv: alreadyThere' },
       a1: null,
     })
   })
 
   it('sperrt alle, solange Mails verschoben werden', async () => {
+    const moving = { reason: 'moving', text: 'Archiv: moving' }
     expect(await mailActionRefusals({ sources: [], isMoving: true }, createOps())).toEqual({
-      a0: 'Archiv: moving',
-      a1: 'Archiv: moving',
+      a0: moving,
+      a1: moving,
     })
   })
 
@@ -82,9 +83,10 @@ describe('mailActionRefusals', () => {
     const ops = createOps()
     ops.areTargetsCurrent.mockReturnValue(false)
 
+    const uncertain = { reason: 'targetUncertain', text: 'Archiv: targetUncertain' }
     expect(await mailActionRefusals({ sources: [inbox], isMoving: false }, ops)).toEqual({
-      a0: 'Archiv: targetUncertain',
-      a1: 'Archiv: targetUncertain',
+      a0: uncertain,
+      a1: uncertain,
     })
   })
 
@@ -94,6 +96,6 @@ describe('mailActionRefusals', () => {
 
     const { a1 } = await mailActionRefusals({ sources, isMoving: false }, ops)
 
-    expect(await decideMailAction('a1', sources, ops)).toEqual({ refusal: a1 })
+    expect(await decideMailAction('a1', sources, ops)).toEqual({ refusal: a1?.text })
   })
 })

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { closeApp, nextFrame, openApp, session } from '../../../tests/support/app'
+import { hoverOver, mouseAway } from '../../../tests/support/pointer'
 import { paletteEntries } from './Palette'
 
 afterEach(closeApp)
@@ -275,6 +276,15 @@ describe('Befehlspalette', () => {
     await nextFrame()
     await userEvent.keyboard('fett')
     await nextFrame()
+    // Keine Vorauswahl (Q18): Enter tut erst etwas, wenn eine Zeile gewählt ist
+    expect(container.querySelector('.palette .entry.active')).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    await nextFrame()
+    expect(root.innerHTML).toBe('<p>a</p>')
+    expect(container.querySelector('.palette')).not.toBeNull()
+
+    await userEvent.keyboard('{ArrowDown}')
+    await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('text.bold')
     await userEvent.keyboard('{Enter}')
     await nextFrame()
@@ -284,12 +294,32 @@ describe('Befehlspalette', () => {
     expect(document.activeElement).toBe(root)
   })
 
+  it('tut mit Enter auch dann nichts, wenn die Maus über einem Befehl steht (Q18)', async () => {
+    const { container, find, root } = await openApp('<p>[a]</p>')
+    await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
+    await nextFrame()
+    await userEvent.keyboard('fett')
+    await nextFrame()
+
+    await hoverOver(find('.palette [data-command="text.bold"]'))
+    await nextFrame()
+    await userEvent.keyboard('{Enter}')
+    await nextFrame()
+
+    expect(container.querySelector('.palette .entry.active')).toBeNull()
+    expect(container.querySelector('.palette')).not.toBeNull()
+    expect(root.innerHTML).toBe('<p>a</p>')
+    await mouseAway()
+  })
+
   it('löscht alle Formatierungen der Markierung', async () => {
     const { find, root } = await openApp('<h1 align="center">[<b>a</b>]</h1>')
 
     await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
     await nextFrame()
     await userEvent.keyboard('alle formatierungen')
+    await nextFrame()
+    await userEvent.keyboard('{ArrowDown}')
     await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('text.clearAll')
     await userEvent.keyboard('{Enter}')
@@ -303,6 +333,8 @@ describe('Befehlspalette', () => {
     await userEvent.keyboard('{F1}')
     await nextFrame()
     await userEvent.keyboard('tabelle 4x3')
+    await nextFrame()
+    await userEvent.keyboard('{ArrowDown}')
     await nextFrame()
     expect(find('.palette .entry.active').dataset.command).toBe('table.insert')
     await userEvent.keyboard('{Enter}')

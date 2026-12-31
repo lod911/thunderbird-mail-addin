@@ -28,6 +28,7 @@ import {
   recheckMailActionButtons,
   setMailActionButtons,
 } from '../platform/mail-action-buttons'
+import { quickActionCommandsAccess } from '../platform/mail-action-menu'
 import { refusalText } from '../platform/mail-action-messages'
 import { findTargetFolder } from '../platform/mail-action-target'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
@@ -143,6 +144,7 @@ hostCalendarBridge({
   // Offene Editoren erfahren es über den Speicher, wie bei einer Änderung in einem anderen Editor
   saveSettings: (settings) => storeSettings(settings).then(() => applyWorkMode(settings)),
   quickActions: quickActionsAccess,
+  quickActionCommands: quickActionCommandsAccess,
 })
 onNewMail((tabId) => {
   // Wer ausdrücklich den Editor wählt, will HTML, auch wenn der Absender sonst «nur Text» schreibt

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type Settings } from '../core/settings/settings'
+import type { QuickActionRun } from '../linus-common/quick-action-commands'
 import type { QuickActionChange, QuickActionsState } from '../linus-common/quick-actions'
 import { parseSiblingSettings } from '../linus-common/settings'
 import {
@@ -41,6 +42,10 @@ const quickActions = {
   load: vi.fn(async () => QUICK_ACTIONS),
   change: vi.fn(async (_change: QuickActionChange) => ({ state: QUICK_ACTIONS, id: 'neu-1' })),
 }
+const quickActionCommands = {
+  load: vi.fn(async (windowId: number | null) => ({ windowId, selection: 'abc', actions: [] })),
+  run: vi.fn(async (_run: QuickActionRun) => ({ ok: true as const })),
+}
 const ask = (message: unknown, id: string = LINUS_CALENDAR_ID) => listener(message, { id })
 
 beforeEach(() => {
@@ -54,12 +59,15 @@ beforeEach(() => {
   saveSettings.mockClear()
   quickActions.load.mockClear()
   quickActions.change.mockClear()
+  quickActionCommands.load.mockClear()
+  quickActionCommands.run.mockClear()
   hostCalendarBridge({
     respond,
     newMail,
     loadSettings: async () => stored,
     saveSettings,
     quickActions,
+    quickActionCommands,
   })
 })
 afterEach(() => {
@@ -294,6 +302,40 @@ describe('«quickActions» und «changeQuickActions»: im Dialog der anderen Lin
     }
     expect(quickActions.load).not.toHaveBeenCalled()
     expect(quickActions.change).not.toHaveBeenCalled()
+  })
+})
+
+describe('«quickActionCommands» und «runQuickAction»: im Befehlsmenü der anderen Linus-Add-ins', () => {
+  const run = { id: 'a-1', windowId: 3, selection: 'abc' }
+
+  it('nennt die Quick Actions für ein Hauptfenster und führt eine aus', async () => {
+    for (const id of [LINUS_CALENDAR_ID, 'search-addin@lod911', 'mail-viewer-addin@lod911']) {
+      const answer = await ask({ type: 'quickActionCommands', windowId: 3 }, id)
+      expect(answer).toEqual({ windowId: 3, selection: 'abc', actions: [] })
+      expect(await ask({ type: 'runQuickAction', ...run }, id)).toEqual({ ok: true })
+    }
+    expect(quickActionCommands.run.mock.calls).toEqual([[run], [run], [run]])
+  })
+
+  it('führt nichts aus, wenn die Nachricht unstimmig ist', async () => {
+    const wrong = [
+      { ...run, id: 'a"]' },
+      { ...run, windowId: null },
+      { ...run, selection: undefined },
+    ]
+    for (const message of wrong) {
+      expect(await ask({ type: 'runQuickAction', ...message })).toMatchObject({ ok: false })
+    }
+    expect(quickActionCommands.run).not.toHaveBeenCalled()
+  })
+
+  it('antwortet auch hier keinem anderen Add-in', () => {
+    for (const id of ['fremd@example.com', '', 'mail-addin@lod911']) {
+      expect(ask({ type: 'quickActionCommands', windowId: 3 }, id)).toBeUndefined()
+      expect(ask({ type: 'runQuickAction', ...run }, id)).toBeUndefined()
+    }
+    expect(quickActionCommands.load).not.toHaveBeenCalled()
+    expect(quickActionCommands.run).not.toHaveBeenCalled()
   })
 })
 

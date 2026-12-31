@@ -14,6 +14,10 @@ import { type CellContext, cellContext, pasteTable } from '../editor-module/tabl
 import { type BorderLine, DEFAULT_LINE } from '../editor-module/table/cell-style'
 import { DEFAULT_LAYOUT, TABLE_LAYOUTS, type TableLayout } from '../editor-module/table/layouts'
 import type { LinusAbout } from '../linus-common/about'
+import type {
+  QuickActionCommandsAccess,
+  QuickActionMenu,
+} from '../linus-common/quick-action-commands'
 import type { QuickActionsAccess } from '../linus-common/quick-actions'
 import type { OpenedAs } from '../platform/attachment-viewer'
 import type { SendTime } from '../platform/compose'
@@ -176,6 +180,8 @@ export interface AppServices {
   }
   /** Quick Actions für die Einstellungen; ohne sie fehlt der Eintrag */
   quickActions?: QuickActionsAccess
+  /** Quick Actions im Befehlsmenü, für die Mails, die im Hauptfenster markiert sind */
+  quickActionCommands?: QuickActionCommandsAccess
   /** Meldet jede Änderung; sichert den Zwischenstand */
   contentChanged(html: string): void
   /** Alles rückgängig gemacht: Es gilt wieder der geladene Text */
@@ -212,6 +218,8 @@ export class App {
   settings: Settings
   /** Befehle der anderen Linus-Add-ins, zuletzt gelesen beim Öffnen des Befehlsmenüs */
   siblingCommands: SiblingCommands[] = []
+  /** Nur für die Markierung beim letzten Öffnen des Befehlsmenüs; `null`: noch keine Antwort */
+  quickActionMenu: QuickActionMenu | null = null
   snapshots: DraftSnapshot[]
   readonly commands: CommandRegistry<App>
   readonly session: EditorSession | null
@@ -248,6 +256,7 @@ export class App {
   /** Letzter als Entwurf gespeicherter Stand; der Text in der Schreibweise des Editors */
   draft: { html: string; savedAt: Date } | null = null
   private isSavingDraft = false
+  private paletteRequest: Promise<QuickActionMenu | null> | undefined
   private tableCache: CellContext | null | undefined
 
   constructor(options: AppOptions) {
@@ -322,15 +331,46 @@ export class App {
     this.update({ message: { text, isError } })
   }
 
-  /** Fragt die anderen Linus-Add-ins nach ihren Befehlen; das Befehlsmenü zeigt sie mit an. */
-  refreshSiblingCommands(): void {
+  /**
+   * Fragt beim Öffnen des Befehlsmenüs nach den Befehlen der anderen Linus-Add-ins und nach den
+   * Quick Actions; das Menü zeigt sie, sobald sie da sind. `beforeChange` läuft jeweils davor.
+   */
+  refreshPalette(beforeChange: () => void): void {
+    const show = (change: () => void) => {
+      beforeChange()
+      change()
+      this.notify()
+    }
     this.services.siblingCommands?.load().then(
-      (groups) => {
-        this.siblingCommands = groups
-        this.notify()
+      (groups) =>
+        show(() => {
+          this.siblingCommands = groups
+        }),
+      () => undefined,
+    )
+    // Die vom letzten Öffnen gelten für das, was damals markiert war
+    this.quickActionMenu = null
+    this.notify()
+    const request = this.services.quickActionCommands?.load(null)
+    this.paletteRequest = request
+    request?.then(
+      (menu) => {
+        // Inzwischen kann das Menü nochmals aufgegangen und anderes markiert sein
+        if (this.paletteRequest !== request) return
+        show(() => {
+          this.quickActionMenu = menu
+        })
       },
       () => undefined,
     )
+  }
+
+  /** Verschiebt die Mails, die beim Öffnen des Menüs markiert waren; sonst sagt eine Meldung, warum nicht. */
+  runQuickAction({ windowId, selection }: QuickActionMenu, id: string): void {
+    if (windowId === null) return
+    this.services.quickActionCommands?.run({ id, windowId, selection }).then((answer) => {
+      if (!answer.ok) this.showMessage(answer.message, true)
+    })
   }
 
   /** Lässt ein anderes Linus-Add-in seinen Befehl ausführen. */

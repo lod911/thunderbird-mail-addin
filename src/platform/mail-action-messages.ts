@@ -14,6 +14,22 @@ const REASON_KEYS: Record<BlockReason, string> = {
   moving: 'mailActionStillMoving',
 }
 
+const SHORT_KEYS: Record<BlockReason, string> = {
+  targetUncertain: 'mailActionShortTargetUncertain',
+  folderMissing: 'mailActionShortFolderMissing',
+  folderReadOnly: 'mailActionShortFolderReadOnly',
+  nothingSelected: 'mailActionShortNothingSelected',
+  severalAccounts: 'mailActionShortSeveralAccounts',
+  otherAccount: 'mailActionShortOtherAccount',
+  alreadyThere: 'mailActionShortAlreadyThere',
+  sourceReadOnly: 'mailActionShortSourceReadOnly',
+  moving: 'mailActionShortStillMoving',
+}
+
+/** Der Grund kurz, für die Zeile im Befehlsmenü; `accountName` ist das Konto der Quick Action */
+export const shortRefusalText = (reason: BlockReason, accountName: string): string =>
+  getMessage(SHORT_KEYS[reason], [accountName])
+
 /** Warum eine Quick Action nichts tun darf: am grauen Knopf und nach einem Klick derselbe Text */
 export const refusalText = (reason: BlockReason, { name }: Pick<MailAction, 'name'>): string =>
   getMessage(REASON_KEYS[reason], [name])

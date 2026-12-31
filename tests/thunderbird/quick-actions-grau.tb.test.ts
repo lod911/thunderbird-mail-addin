@@ -210,7 +210,7 @@ describe('Grauer Knopf einer Quick Action', () => {
     await expectButton(FREE)
   })
 
-  it('nennt dem Hintergrundskript für ein Hauptfenster dieselben Gründe', async () => {
+  it('nennt dem Befehlsmenü für ein Hauptfenster dieselben Gründe', async () => {
     await list.createFolder('Frage', mailsOf('F1'))
     await list.createFolder('Frage-Ziel', mailsOf('F2'))
     await target('Frage-Ziel')
@@ -220,8 +220,12 @@ describe('Grauer Knopf einer Quick Action', () => {
     await list.open('Frage-Ziel', { windowIndex: 1 })
     await list.select(['F2'], 1)
 
-    expect(await list.refusals(0)).toEqual({ [ACTION_ID]: null })
-    expect(await list.refusals(1)).toEqual({ [ACTION_ID]: ALREADY_THERE.title })
+    const refusals = async (windowIndex: number) =>
+      (await list.menuState(await list.windowId(windowIndex)))?.refusals
+    expect(await refusals(0)).toEqual({ [ACTION_ID]: null })
+    expect(await refusals(1)).toEqual({
+      [ACTION_ID]: { reason: 'alreadyThere', text: ALREADY_THERE.title },
+    })
   })
 
   it('wirkt auch für eine Mail im eigenen Tab', async () => {

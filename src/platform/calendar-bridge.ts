@@ -8,6 +8,10 @@ import { isSharedCommand, SHARED_COMMANDS, type SharedCommandId } from '../core/
 import { describeSettings, withSetting } from '../core/settings/describe'
 import type { Settings } from '../core/settings/settings'
 import { LINUS_ADDONS, SETTINGS_GROUP, siblingsOf } from '../core/settings/siblings'
+import {
+  answerQuickActionCommands,
+  type QuickActionCommandsAccess,
+} from '../linus-common/quick-action-commands'
 import type { QuickActionsAccess } from '../linus-common/quick-actions'
 import { answerQuickActions } from '../linus-common/quick-actions-conversation'
 import type { SettingsAnswer } from '../linus-common/settings'
@@ -31,6 +35,8 @@ export interface CalendarBridgeHost {
   saveSettings(settings: Settings): Promise<void>
   /** Konten, Ordner und Quick Actions, derselbe Zugang wie im eigenen Dialog */
   quickActions: QuickActionsAccess
+  /** Die Quick Actions im Befehlsmenü */
+  quickActionCommands: QuickActionCommandsAccess
 }
 
 type Request = { type?: unknown } & Record<string, unknown>
@@ -138,6 +144,9 @@ export function hostCalendarBridge(host: CalendarBridgeHost): void {
       case 'quickActions':
       case 'changeQuickActions':
         return answerQuickActions(host.quickActions, request)
+      case 'quickActionCommands':
+      case 'runQuickAction':
+        return answerQuickActionCommands(host.quickActionCommands, request)
     }
     if (sender.id !== LINUS_CALENDAR_ID) return undefined
     switch (request.type) {
