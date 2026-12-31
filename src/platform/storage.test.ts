@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   liveSnapshotIds,
+  loadStoredMailActions,
   loadStoredSettings,
   loadStoredSnapshots,
   markSnapshotLive,
+  onStoredMailActionsChanged,
   recallEditorWindow,
   rememberEditorWindow,
   removeSnapshots,
+  storeMailActions,
   storeSettings,
   storeSnapshot,
 } from './storage'
@@ -33,6 +36,43 @@ afterEach(() => {
 })
 
 const snapshot = (id: string) => ({ id, savedAt: 1, subject: '', html: '<p>x</p>', preview: 'x' })
+
+describe('Speicher der Quick Actions', () => {
+  const action = {
+    id: 'a1',
+    name: 'Archiv',
+    color: '#1f6feb',
+    accountId: 'account1',
+    folderPath: '/Archiv',
+  }
+
+  it('bewahrt die Liste getrennt von den Einstellungen auf', async () => {
+    await storeSettings({ font: 'Arial' })
+    await storeMailActions([action])
+
+    expect(await loadStoredMailActions()).toEqual([action])
+    expect(await loadStoredSettings()).toEqual({ font: 'Arial' })
+  })
+
+  it('meldet nur Änderungen der Liste', () => {
+    const listeners: ((changes: object, area: string) => void)[] = []
+    vi.stubGlobal('messenger', {
+      storage: { onChanged: { addListener: (listener: () => void) => listeners.push(listener) } },
+    })
+    const onChange = vi.fn()
+    onStoredMailActionsChanged(onChange)
+    const change = (changes: object, area = 'local') => {
+      for (const listener of listeners) listener(changes, area)
+    }
+
+    change({ settings: { newValue: {} } })
+    change({ mailActions: { newValue: [] } }, 'session')
+    expect(onChange).not.toHaveBeenCalled()
+
+    change({ mailActions: { newValue: [action] } })
+    expect(onChange).toHaveBeenCalledOnce()
+  })
+})
 
 describe('Speicher', () => {
   it('trennt Einstellungen und Zwischenstände', async () => {

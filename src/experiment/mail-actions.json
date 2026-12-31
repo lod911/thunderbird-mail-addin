@@ -1,0 +1,53 @@
+[
+  {
+    "namespace": "mailActions",
+    "description": "Quick Actions als Knöpfe der obersten Symbolleiste",
+    "functions": [
+      {
+        "name": "setButtons",
+        "type": "function",
+        "async": true,
+        "description": "Bietet genau diese Knöpfe im Dialog «Symbolleiste anpassen» an; gilt auch nach einem Neustart.",
+        "parameters": [
+          {
+            "name": "buttons",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[\\w-]+$" },
+                "name": { "type": "string", "minLength": 1 },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "lockButtons",
+        "type": "function",
+        "async": true,
+        "description": "Sperrt Knöpfe in einem Hauptfenster: Kennung und Grund, der im Tooltip steht. Wer fehlt, ist dort wieder frei.",
+        "parameters": [
+          { "name": "windowId", "type": "integer" },
+          {
+            "name": "reasons",
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "onClicked",
+        "type": "function",
+        "description": "Klick auf einen Knopf, mit dem Hauptfenster, in dem geklickt wurde.",
+        "parameters": [
+          { "name": "id", "type": "string" },
+          { "name": "windowId", "type": "integer" }
+        ]
+      }
+    ]
+  }
+]

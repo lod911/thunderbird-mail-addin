@@ -56,6 +56,15 @@
         "paths": [["mainWindow"]]
       }
     },
+    "mailActions": {
+      "schema": "experiment/mail-actions.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "experiment/mail-actions.js",
+        "events": ["startup"],
+        "paths": [["mailActions"]]
+      }
+    },
     "attachmentViewer": {
       "schema": "experiment/attachment-viewer.json",
       "parent": {

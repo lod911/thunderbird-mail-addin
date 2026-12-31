@@ -1,0 +1,382 @@
+// Läuft im Innern von Thunderbird, mit vollen Rechten. Einzige Aufgabe: Quick Actions als Knöpfe der
+// obersten Symbolleiste anbieten. Wo sie stehen, bestimmt allein der User im Dialog «Symbolleiste
+// anpassen»; Thunderbird merkt sich den Platz unter der Kennung des Knopfs.
+// Eine offizielle Schnittstelle erlaubt je Add-in nur einen Knopf. Ändert Thunderbird sein Inneres,
+// fehlen die Knöpfe, und der Grund steht in der Fehlerkonsole; alles andere läuft weiter.
+
+/** Vor dem Hintergrundskript bekannt, damit gesetzte Knöpfe beim Start gleich am Platz stehen */
+const PREF = 'extensions.mail-addin.mailActions'
+const PREFIX = 'mail-addin-action-'
+const LABELS = 'mail-addin-actions'
+
+const MAIN_WINDOW = 'chrome://messenger/content/messenger.xhtml'
+const DETAILS = 'resource:///modules/CustomizableItemsDetails.mjs'
+const STATE = 'resource:///modules/CustomizationState.mjs'
+const BUTTON = 'chrome://messenger/content/unifiedtoolbar/unified-toolbar-button.mjs'
+const FOLDER_ICON = 'chrome://messenger/skin/icons/new/compact/folder.svg'
+const XHTML = 'http://www.w3.org/1999/xhtml'
+const MODULE_TIMEOUT_MS = 30_000
+
+const report = (text, error) => console.error(`[Mail-Editor] ${text}`, error)
+
+const itemIdOf = ({ id }) => PREFIX + id
+const templateIdOf = (action) => `${itemIdOf(action)}-template`
+
+/** So beschreibt Thunderbird seine eigenen Knöpfe; ohne `spaces` gilt einer für alle Bereiche */
+const definitionOf = (action) => ({
+  id: itemIdOf(action),
+  labelId: itemIdOf(action),
+  templateId: templateIdOf(action),
+  requiredModules: [BUTTON],
+})
+
+/** Bringt unsere Einträge in Thunderbirds Liste auf den Stand von `actions`. */
+function replaceDefinitions(items, actions, toEntry = definitionOf) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (items[i].id.startsWith(PREFIX)) items.splice(i, 1)
+  }
+  items.push(...actions.map(toEntry))
+}
+
+const systemItems = () => ChromeUtils.importESModule(DETAILS).default
+
+/** Die Leisten aller Hauptfenster lesen Belegung und Angebot neu ein. */
+const redrawToolbars = () => Services.obs.notifyObservers(null, 'unified-toolbar-state-change')
+
+/** Nimmt eigene Knöpfe, die es nicht mehr gibt, aus der gespeicherten Belegung. */
+function forgetPlaces(actions) {
+  const { getState, storeState } = ChromeUtils.importESModule(STATE)
+  const known = new Set(actions.map(itemIdOf))
+  const isGone = (itemId) => itemId.startsWith(PREFIX) && !known.has(itemId)
+  const state = getState()
+  if (!Object.values(state).flat().some(isGone)) return
+  storeState(
+    Object.fromEntries(
+      Object.entries(state).map(([space, itemIds]) => [
+        space,
+        itemIds.filter((itemId) => !isGone(itemId)),
+      ]),
+    ),
+  )
+}
+
+/**
+ * Beschriftungen im Dialog holt Thunderbird über Fluent. Als Zeichenkette bleibt der Name wörtlich,
+ * nur HTML-Zeichen läse Fluent beim Einsetzen noch als HTML.
+ */
+const labelOf = (action) => {
+  const name = action.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  return `${itemIdOf(action)}-label = { ${JSON.stringify(name)} }\n`
+}
+const labelsOf = (actions) => actions.map(labelOf).join('')
+
+const l10n = () => Cu.getGlobalForObject(Services)
+
+function registerLabels(fileName, text) {
+  const { L10nFileSource, L10nRegistry } = l10n()
+  const registry = L10nRegistry.getInstance()
+  const locales = Services.locale.packagedLocales
+  const folder = `resource://${LABELS}/`
+  const source = L10nFileSource.createMock(
+    LABELS,
+    'app',
+    locales,
+    `${folder}{locale}/`,
+    locales.map((locale) => ({ path: `${folder}${locale}/${fileName}`, source: text })),
+  )
+  if (registry.hasSource(LABELS)) registry.updateSources([source])
+  else registry.registerSources([source])
+}
+
+const sheetService = () =>
+  Cc['@mozilla.org/content/style-sheet-service;1'].getService(Ci.nsIStyleSheetService)
+
+/** Thunderbirds Ordnersymbol, in der Farbe des Knopfs */
+function sheetOf(actions) {
+  const css = actions
+    .map(
+      (action) => `.${itemIdOf(action)} :is(.button-icon, .preview-icon) {
+        content: url("${FOLDER_ICON}") !important;
+        -moz-context-properties: fill, stroke !important;
+        fill: ${action.color}33 !important;
+        stroke: ${action.color} !important;
+      }`,
+    )
+    .join('\n')
+  return Services.io.newURI(`data:text/css,${encodeURIComponent(css)}`)
+}
+
+/**
+ * Thunderbirds Liste der Knöpfe gibt es je Hauptfenster noch einmal. Heran kommt nur ein Modul,
+ * das im Fenster selbst läuft.
+ */
+function loadWindowItems(win) {
+  return new Promise((resolve, reject) => {
+    const name = 'mailAddinToolbarItems'
+    const script = win.document.createElementNS(XHTML, 'script')
+    script.type = 'module'
+    script.textContent = `import items from "${DETAILS}";
+      window.${name} = items;
+      window.dispatchEvent(new CustomEvent("${name}"));`
+    const finish = (settle, value) => {
+      script.remove()
+      delete win[name]
+      settle(value)
+    }
+    win.addEventListener(name, () => finish(resolve, win[name]), { once: true })
+    script.addEventListener('error', () => finish(reject, new Error(`${DETAILS} lädt nicht`)))
+    win.setTimeout(() => finish(reject, new Error(`${DETAILS} lädt zu lange`)), MODULE_TIMEOUT_MS)
+    win.document.head.append(script)
+  })
+}
+
+function addTemplate(doc, action) {
+  const template = doc.createElementNS(XHTML, 'template')
+  template.id = templateIdOf(action)
+  // «is» muss schon beim Erzeugen dabei sein, sonst wird kein Knopf der Symbolleiste daraus
+  const is = 'unified-toolbar-button'
+  const button = template.content.ownerDocument.createElementNS(XHTML, 'button', { is })
+  button.setAttribute('is', is)
+  template.content.append(button)
+  doc.body.append(template)
+  return template
+}
+
+const ownItemsIn = (win) =>
+  win.document.querySelectorAll(`#unifiedToolbarContent li[item-id^="${PREFIX}"]`)
+
+const ownTemplatesIn = (win) => win.document.querySelectorAll(`template[id^="${PREFIX}"]`)
+
+/** Bis das Hintergrundskript den Stand aus dem Speicher setzt, gilt der gemerkte. */
+const readPref = () => {
+  try {
+    const actions = JSON.parse(Services.prefs.getStringPref(PREF, '[]'))
+    if (!actions.every((action) => action.id && action.name && action.color)) {
+      throw new Error(`${PREF} ist unvollständig`)
+    }
+    return actions
+  } catch (error) {
+    report('Gemerkte Quick Actions sind nicht lesbar', error)
+    return undefined
+  }
+}
+
+/** Es holt den richtigen Stand aus dem Speicher, schläft nach einem Neustart aber oft weiter. */
+function wakeBackground(extension) {
+  const { ExtensionParent } = ChromeUtils.importESModule(
+    'resource://gre/modules/ExtensionParent.sys.mjs',
+  )
+  ExtensionParent.browserStartupPromise
+    .then(() => extension.wakeupBackground?.())
+    .catch((error) => report('Quick Actions konnten nicht neu gelesen werden', error))
+}
+
+/**
+ * «Entfernen» schaltet das Add-in zuerst nur aus und bietet «Rückgängig» an. Endgültig wird es erst,
+ * wenn hier längst nichts mehr läuft: Dieser Zuhörer wartet darum vom Ausschalten an, bis das Add-in
+ * entfernt ist oder wieder läuft.
+ */
+function forgetAfterRemoval(addonId) {
+  const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs')
+  const stopWhenRunning = ({ id, isActive }) => {
+    if (id === addonId && isActive) AddonManager.removeAddonListener(listener)
+  }
+  const listener = {
+    onEnabled: stopWhenRunning,
+    onInstalled: stopWhenRunning,
+    onOperationCancelled: stopWhenRunning,
+    onUninstalled({ id }) {
+      if (id !== addonId) return
+      AddonManager.removeAddonListener(listener)
+      forgetPlaces([])
+      Services.prefs.clearUserPref(PREF)
+    },
+  }
+  AddonManager.addAddonListener(listener)
+}
+
+this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
+  actions = []
+  /** Hauptfenster mit Thunderbirds Liste darin; fehlt sie noch, lädt das Fenster gerade */
+  windows = new Map()
+  clickListeners = new Set()
+  labelRevision = 0
+
+  // Thunderbird merkt sich den Zuhörer: Ein Klick weckt auch ein schlafendes Hintergrundskript
+  PERSISTENT_EVENTS = {
+    onClicked({ fire }) {
+      const listener = (id, windowId) => fire.async(id, windowId)
+      this.clickListeners.add(listener)
+      return {
+        unregister: () => this.clickListeners.delete(listener),
+        convert(newFire) {
+          fire = newFire
+        },
+      }
+    },
+  }
+
+  /** Mit dem Add-in (`events` im Manifest), noch vor dem Hintergrundskript */
+  onStartup() {
+    if (this.isRunning) return
+    this.isRunning = true
+    try {
+      Services.obs.addObserver(this.windowOpened, 'domwindowopened')
+      this.isObserving = true
+      const remembered = readPref()
+      if (!remembered) wakeBackground(this.extension)
+      this.show(remembered ?? [])
+      // Alle Fenster: Beim Start ist das Hauptfenster oft noch leer und ohne «windowtype»
+      for (const win of Services.ww.getWindowEnumerator()) {
+        if (win.document.readyState === 'complete') this.addWindow(win)
+        this.windowOpened.observe(win)
+      }
+    } catch (error) {
+      report('Quick Actions fehlen in der Symbolleiste', error)
+    }
+  }
+
+  windowOpened = {
+    observe: (win) => {
+      win.addEventListener('load', () => this.addWindow(win))
+    },
+  }
+
+  /**
+   * Auch vor Update und Aus- und Einschalten: Die gespeicherte Belegung bleibt darum stehen,
+   * Thunderbird übergeht darin, was gerade nicht zu haben ist.
+   */
+  onShutdown(isAppShutdown) {
+    if (!this.isRunning) return
+    this.isRunning = false
+    if (this.isObserving) Services.obs.removeObserver(this.windowOpened, 'domwindowopened')
+    if (isAppShutdown) return
+    forgetAfterRemoval(this.extension.id)
+    replaceDefinitions(systemItems(), [])
+    redrawToolbars()
+    for (const [win, entry] of this.windows) if (entry.items) this.clearWindow(win, entry)
+    this.windows.clear()
+    this.useSheet(undefined)
+    l10n().L10nRegistry.getInstance().removeSources([LABELS])
+  }
+
+  async addWindow(win) {
+    if (!this.isRunning || win.location.href !== MAIN_WINDOW || this.windows.has(win)) return
+    const entry = {}
+    this.windows.set(win, entry)
+    win.addEventListener('unload', () => this.windows.delete(win), { once: true })
+    try {
+      const items = await loadWindowItems(win)
+      // Inzwischen kann das Fenster zu oder das Add-in ausgeschaltet sein
+      if (!this.isRunning || !this.windows.has(win)) return
+      entry.items = items
+      this.updateWindow(win, entry)
+      win.document.getElementById('unifiedToolbarContent').addEventListener('click', this.onClick)
+      // War die Leiste schneller, stehen dort leere Knöpfe, die Thunderbird sonst weiterverwendet
+      for (const item of ownItemsIn(win)) if (!item.details) item.remove()
+      redrawToolbars()
+    } catch (error) {
+      report('Quick Actions fehlen in der Symbolleiste eines Hauptfensters', error)
+    }
+  }
+
+  onClick = ({ target }) => {
+    const button = target.closest('button')
+    const item = button?.closest(`li[item-id^="${PREFIX}"]`)
+    if (!item || button.disabled) return
+    const { id } = this.extension.windowManager.getWrapper(item.ownerDocument.defaultView)
+    for (const listener of this.clickListeners) {
+      listener(item.getAttribute('item-id').slice(PREFIX.length), id)
+    }
+  }
+
+  /** Stellt Angebot, Beschriftung und Farbe um, in allen Hauptfenstern. */
+  show(actions) {
+    this.actions = actions
+    this.labelRevision += 1
+    this.labelFile = `${LABELS}-${this.labelRevision}.ftl`
+    registerLabels(this.labelFile, labelsOf(actions))
+    this.useSheet(sheetOf(actions))
+    replaceDefinitions(systemItems(), actions)
+    for (const [win, entry] of this.windows) if (entry.items) this.updateWindow(win, entry)
+    redrawToolbars()
+  }
+
+  useSheet(sheet) {
+    const sheets = sheetService()
+    const previous = this.sheet
+    if (sheet && previous?.equals(sheet)) return
+    if (sheet) sheets.loadAndRegisterSheet(sheet, sheets.USER_SHEET)
+    if (previous) sheets.unregisterSheet(previous, sheets.USER_SHEET)
+    this.sheet = sheet
+  }
+
+  updateWindow(win, entry) {
+    const { document } = win
+    replaceDefinitions(entry.items, this.actions, (action) =>
+      win.structuredClone(definitionOf(action)),
+    )
+    const wanted = new Set(this.actions.map(templateIdOf))
+    for (const template of ownTemplatesIn(win)) if (!wanted.has(template.id)) template.remove()
+    this.renderAll(win, entry)
+    if (entry.labels) document.l10n.removeResourceIds([entry.labels])
+    // Ohne «optional» fiele das ganze Hauptfenster auf Englisch zurück, sobald Thunderbird in einem
+    // Sprachpaket läuft: Fluent verwirft eine Sprache, der eine verlangte Datei fehlt
+    entry.labels = { path: this.labelFile, optional: true }
+    document.l10n.addResourceIds([entry.labels])
+  }
+
+  renderAll(win, { reasons = {} }) {
+    for (const action of this.actions) this.render(win.document, action, reasons[action.id])
+  }
+
+  clearWindow(win, entry) {
+    const { document } = win
+    replaceDefinitions(entry.items, [])
+    document.getElementById('unifiedToolbarContent').removeEventListener('click', this.onClick)
+    for (const node of [...ownTemplatesIn(win), ...ownItemsIn(win)]) node.remove()
+    document.l10n.removeResourceIds([entry.labels])
+  }
+
+  /** Vorlage und schon gezeichnete Knöpfe: Thunderbird verwendet diese weiter */
+  render(document, action, reason) {
+    const template = document.getElementById(templateIdOf(action)) ?? addTemplate(document, action)
+    const drawn = document.querySelectorAll(
+      `#unifiedToolbarContent li[item-id="${itemIdOf(action)}"] button`,
+    )
+    for (const button of [template.content.firstElementChild, ...drawn]) {
+      button.setAttribute('label', action.name)
+      button.setAttribute('title', reason ?? action.name)
+      button.toggleAttribute('disabled', reason !== undefined)
+    }
+  }
+
+  getAPI(context) {
+    return {
+      mailActions: {
+        setButtons: async (buttons) => {
+          // Das Hintergrundskript meldet sich bei jedem Aufwachen, meist ohne Neues
+          const text = JSON.stringify(buttons)
+          if (Services.prefs.getStringPref(PREF, '[]') !== text) {
+            Services.prefs.setStringPref(PREF, text)
+          }
+          if (JSON.stringify(this.actions) !== text) this.show(buttons)
+          forgetPlaces(buttons)
+        },
+        lockButtons: async (windowId, reasons) => {
+          const { window: win } = this.extension.windowManager.get(windowId)
+          const entry = this.windows.get(win)
+          if (!entry) return
+          entry.reasons = reasons
+          if (entry.items) this.renderAll(win, entry)
+        },
+        onClicked: new ExtensionCommon.EventManager({
+          context,
+          module: 'mailActions',
+          event: 'onClicked',
+          extensionApi: this,
+        }).api(),
+      },
+    }
+  }
+}

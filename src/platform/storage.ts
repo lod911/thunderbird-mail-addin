@@ -1,6 +1,8 @@
 import type { DraftSnapshot } from '../core/content/snapshots'
+import type { MailAction } from '../core/mail-actions/mail-actions'
 
 const SETTINGS_KEY = 'settings'
+const MAIL_ACTIONS_KEY = 'mailActions'
 const SNAPSHOT_PREFIX = 'snapshot:'
 const EDITOR_PREFIX = 'editor:'
 const LIVE_PREFIX = 'live:'
@@ -19,6 +21,21 @@ export function onStoredSettingsChanged(listener: (settings: unknown) => void): 
   messenger.storage.onChanged.addListener((changes, area) => {
     const change = changes[SETTINGS_KEY]
     if (area === 'local' && change) listener(change.newValue)
+  })
+}
+
+/** Gespeicherte Quick Actions, ungeprüft (Prüfung: `parseMailActions`). */
+export async function loadStoredMailActions(): Promise<unknown> {
+  return (await messenger.storage.local.get(MAIL_ACTIONS_KEY))[MAIL_ACTIONS_KEY]
+}
+
+export async function storeMailActions(actions: readonly MailAction[]): Promise<void> {
+  await messenger.storage.local.set({ [MAIL_ACTIONS_KEY]: actions })
+}
+
+export function onStoredMailActionsChanged(listener: () => void): void {
+  messenger.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[MAIL_ACTIONS_KEY]) listener()
   })
 }
 

@@ -20,6 +20,7 @@ import {
   showHiddenCompose,
 } from '../platform/compose-visibility'
 import { getMessage } from '../platform/i18n'
+import { onMailActionClicked, setMailActionButtons } from '../platform/mail-action-buttons'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
 import {
   beginNewMail,
@@ -31,7 +32,9 @@ import {
 import { getAddonVersion } from '../platform/runtime'
 import { hostSendCheck } from '../platform/send-check-channel'
 import {
+  loadStoredMailActions,
   loadStoredSettings,
+  onStoredMailActionsChanged,
   recallComposeOf,
   recallEditorWindow,
   rememberEditorWindow,
@@ -149,6 +152,16 @@ const menusReady = createMenus(getMessage('openEditorMenu'), EDITOR_MENU)
   .catch(report('Arbeitsweise konnte nicht gesetzt werden'))
 watchThunderbirdMenus(menusReady)
 hostSendCheck(questions)
+const refreshMailActions = () => {
+  loadStoredMailActions()
+    .then(setMailActionButtons)
+    .catch(report('Quick Actions konnten nicht in die Symbolleiste gesetzt werden'))
+}
+onStoredMailActionsChanged(refreshMailActions)
+refreshMailActions()
+onMailActionClicked((id, windowId) => {
+  console.info('[Mail-Editor] Quick Action angeklickt', id, windowId)
+})
 onWindowClosed((windowId) => {
   questions.windowClosed(windowId)
   closeComposeOf(windowId).catch((error: unknown) => {
