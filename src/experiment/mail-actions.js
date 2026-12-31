@@ -10,6 +10,8 @@ const PREF = 'extensions.mail-addin.mailActions'
 const PREFIX = 'mail-addin-action-'
 const LABELS = 'mail-addin-actions'
 const NOTICE = 'mail-addin-action-notice'
+/** Eigene Zeile: Ein nächster Klick, der gelingt, nimmt die Meldung zum vorigen nicht weg */
+const LATE_NOTICE = 'mail-addin-action-late-notice'
 
 const MAIN_WINDOW = 'chrome://messenger/content/messenger.xhtml'
 const DETAILS = 'resource:///modules/CustomizableItemsDetails.mjs'
@@ -51,8 +53,8 @@ const redrawToolbars = () => Services.obs.notifyObservers(null, 'unified-toolbar
 /** Thunderbirds eigene Meldungsleiste unten im Hauptfenster */
 const noticesOf = (win) => win.specialTabs.msgNotificationBar
 
-function removeNotice(win) {
-  const notice = noticesOf(win).getNotificationWithValue(NOTICE)
+function removeNotice(win, value) {
+  const notice = noticesOf(win).getNotificationWithValue(value)
   if (notice) noticesOf(win).removeNotification(notice, true)
 }
 
@@ -260,6 +262,68 @@ async function markAndMove(mails, target, msgWindow, gaveUp) {
   }
 }
 
+/**
+ * Im selben IMAP-Konto meldet Thunderbird das Verschieben als erledigt, bevor der Server davon weiss.
+ * Lehnt dieser ab, legt Thunderbird die Mails mit ihrer alten Kennung zurück in den Ordner und lädt
+ * ihn neu. Dann gelten sie wieder als ungelesen, wenn sie es waren, und `onReturned` läuft, einmal je
+ * Ordner. `moved` gehört gleich nach das Verschieben, `stop` beendet die Beobachtung.
+ */
+function watchForReturn(mails, onReturned) {
+  const { mailSession, txns } = mailServices()
+  const { transactionManager } = txns
+  const wasRead = new Map(
+    mails
+      .filter(({ folder }) => folder.server.type === 'imap')
+      .map((mail) => [mailKeyOf(mail), mail.isRead]),
+  )
+  let returned = []
+  let undoItems = 0
+  const stop = () => {
+    wasRead.clear()
+    returned = []
+    mailSession.RemoveFolderListener(listener)
+  }
+  // Auch «Rückgängig» legt die Mails so zurück, bei langsamem Server aber erst, wenn der nächste
+  // Vorgang «Wiederherstellen» schon geleert hat. Darum zählt jedes Ereignis: Eines kommt immer
+  // vorher. Nimmt der User nur einen späteren Schritt zurück, liegt der eigene noch auf dem Stapel.
+  const stopIfUndone = () => {
+    const { numberOfRedoItems, numberOfUndoItems } = transactionManager
+    if (numberOfRedoItems > 0 && numberOfUndoItems < undoItems) stop()
+  }
+  const settle = (folder) => {
+    const own = returned.filter((mail) => mail.folder.URI === folder.URI)
+    if (!own.length) return
+    returned = returned.filter((mail) => !own.includes(mail))
+    const unread = own.filter((mail) => !wasRead.get(mailKeyOf(mail)))
+    for (const mail of own) wasRead.delete(mailKeyOf(mail))
+    try {
+      markRead(unread.filter(isInPlace), false)
+    } catch (error) {
+      report('Mails bleiben als gelesen markiert', error)
+    }
+    onReturned()
+  }
+  const listener = {
+    QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
+    onMessageAdded(_folder, mail) {
+      stopIfUndone()
+      if (wasRead.has(mailKeyOf(mail))) returned.push(mail)
+    },
+    onFolderEvent(folder, event) {
+      stopIfUndone()
+      if (event === 'FolderLoaded') settle(folder)
+    },
+  }
+  const { added, event } = Ci.nsIFolderListener
+  if (wasRead.size) mailSession.AddFolderListener(listener, added | event)
+  return {
+    moved() {
+      undoItems = transactionManager.numberOfUndoItems
+    },
+    stop,
+  }
+}
+
 /** Bis das Hintergrundskript den Stand aus dem Speicher setzt, gilt der gemerkte. */
 const readPref = () => {
   try {
@@ -321,6 +385,8 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
    * grosse Mails auf einem langsamen Server so lange brauchen dürfen.
    */
   giveUpAfterMs = 5 * 60_000
+  /** Beendet je eine Beobachtung, ob der Server Mails nachträglich ablehnt */
+  watches = new Set()
 
   // Thunderbird merkt sich den Zuhörer: Ein Klick weckt auch ein schlafendes Hintergrundskript
   PERSISTENT_EVENTS = {
@@ -370,6 +436,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     if (!this.isRunning) return
     this.isRunning = false
     if (this.isObserving) Services.obs.removeObserver(this.windowOpened, 'domwindowopened')
+    for (const stopWatching of this.watches) stopWatching()
     if (isAppShutdown) return
     forgetAfterRemoval(this.extension.id)
     replaceDefinitions(systemItems(), [])
@@ -479,10 +546,39 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
       report('Quick Action ist fehlgeschlagen', error)
       return this.text('mailActionNothingMoved', name)
     }
+    let watch
+    try {
+      watch = this.watchServer(win, name, mails)
+    } catch (error) {
+      report('Eine späte Ablehnung des Servers bliebe unbemerkt', error)
+    }
     const failure = await markAndMove(mails, target, win.msgWindow, gaveUp)
-    if (!failure) return null
+    if (!failure) {
+      watch?.moved()
+      return null
+    }
+    watch?.stop()
     report('Quick Action ist fehlgeschlagen', failure.error)
     return this.text(failure.hasStarted ? 'mailActionMoveUnclear' : 'mailActionNothingMoved', name)
+  }
+
+  /** Sagt es, wenn der Server das Verschieben erst ablehnt, nachdem der Klick erledigt ist. */
+  watchServer(win, name, mails) {
+    const { clearTimeout, setTimeout } = timers()
+    const watch = watchForReturn(mails, () => {
+      report('Quick Action ist fehlgeschlagen', new Error('Der Server lehnt das Verschieben ab'))
+      this.say(win, this.text('mailActionMoveUnclear', name), LATE_NOTICE).catch((error) =>
+        report('Meldung einer Quick Action fehlt', error),
+      )
+    })
+    const stop = () => {
+      clearTimeout(timer)
+      this.watches.delete(stop)
+      watch.stop()
+    }
+    const timer = setTimeout(stop, this.giveUpAfterMs)
+    this.watches.add(stop)
+    return { moved: watch.moved, stop }
   }
 
   /** Ob und wohin die Mails gehen, entscheidet das Hintergrundskript; es wacht dafür auf. */
@@ -517,13 +613,13 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   }
 
   /** Meldung unten im Hauptfenster an Stelle der vorigen; `null` nimmt sie nur weg. */
-  async say(win, text) {
+  async say(win, text, value = NOTICE) {
     // Inzwischen kann das Fenster zu oder das Add-in ausgeschaltet sein
     if (!this.isRunning || !this.windows.has(win)) return
-    removeNotice(win)
+    removeNotice(win, value)
     if (text === null) return
     const notices = noticesOf(win)
-    await notices.appendNotification(NOTICE, {
+    await notices.appendNotification(value, {
       label: text,
       priority: notices.PRIORITY_WARNING_MEDIUM,
     })
@@ -575,7 +671,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     document.getElementById('unifiedToolbarContent').removeEventListener('click', this.onClick)
     for (const node of [...ownTemplatesIn(win), ...ownItemsIn(win)]) node.remove()
     document.l10n.removeResourceIds([entry.labels])
-    removeNotice(win)
+    for (const value of [NOTICE, LATE_NOTICE]) removeNotice(win, value)
   }
 
   /** Vorlage und schon gezeichnete Knöpfe: Thunderbird verwendet diese weiter */
