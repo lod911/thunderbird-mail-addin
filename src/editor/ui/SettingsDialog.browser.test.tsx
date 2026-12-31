@@ -142,7 +142,7 @@ describe('Dialog «Einstellungen» des Editors: der gemeinsame der Linus-Add-ins
   it('zeigt die eigenen Abschnitte links in der Seitenleiste und fragt noch nichts im Netz ab', async () => {
     const { services, dialog, tabs, groupNames, panel } = await open()
 
-    expect(groupNames()).toEqual(['Linus-Editor'])
+    expect(groupNames()).toEqual(['Linus-Mail'])
     expect(tabs()).toEqual(OWN_TABS)
     expect(dialog().querySelector('[aria-selected="true"]')?.textContent).toBe('Arbeitsweise')
     expect(panel().querySelector('label')?.textContent).toContain('Mails schreiben')
@@ -337,7 +337,7 @@ describe('Einstellungen der anderen Linus-Add-ins im Dialog des Editors', () => 
       groups: [calendar(WEEKS, START, LOCKED)],
     })
 
-    expect(groupNames()).toEqual(['Linus-Editor', 'Linus-Kalender'])
+    expect(groupNames()).toEqual(['Linus-Mail', 'Linus-Kalender'])
     expect(tabs()).toEqual([...OWN_TABS, 'Ansicht', 'Über'])
     // Zuerst stehen die eigenen Einstellungen da
     expect(panel().querySelector('label')?.textContent).toContain('Mails schreiben')
@@ -450,7 +450,7 @@ describe('Einstellungen der anderen Linus-Add-ins im Dialog des Editors', () => 
     await show('Ansicht')
 
     await userEvent.click(field('Kalenderwochen'))
-    await vi.waitFor(() => expect(groupNames()).toEqual(['Linus-Editor']))
+    await vi.waitFor(() => expect(groupNames()).toEqual(['Linus-Mail']))
 
     expect(tabs()).toEqual(OWN_TABS)
     expect(panel().querySelector('label')?.textContent).toContain('Mails schreiben')

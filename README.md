@@ -36,7 +36,7 @@ Thunderbird zeigt bei der Installation, was das Add-in darf. Jedes Recht hat ein
 | `compose.send` | Die Mail senden, wenn du im Editor auf «Senden» gehst. |
 | `compose.save` | Die Mail als Entwurf speichern. |
 | `messagesRead` | Absender, Empfänger, Datum und Betreff der Mail lesen, auf die du antwortest oder die du weiterleitest. |
-| `accountsRead` | Deine Absender-Adressen kennen und zur Auswahl anbieten; den Zielordner einer Quick Action finden. |
+| `accountsRead` | Deine Absender-Adressen kennen und zur Auswahl anbieten; für Quick Actions deine Konten und Ordner zeigen und den Zielordner finden. |
 | `accountsIdentities` | Die Signatur eines Absenders speichern, wenn du sie im Editor bearbeitest. |
 | `addressBooks` | Empfänger beim Tippen vorschlagen. |
 | `menus` | Die Einträge «Linus-Editor» im Rechtsklick-Menü. |

@@ -14,6 +14,7 @@ import { type CellContext, cellContext, pasteTable } from '../editor-module/tabl
 import { type BorderLine, DEFAULT_LINE } from '../editor-module/table/cell-style'
 import { DEFAULT_LAYOUT, TABLE_LAYOUTS, type TableLayout } from '../editor-module/table/layouts'
 import type { LinusAbout } from '../linus-common/about'
+import type { QuickActionsAccess } from '../linus-common/quick-actions'
 import type { OpenedAs } from '../platform/attachment-viewer'
 import type { SendTime } from '../platform/compose'
 import type { AttachmentState } from './attachment-state'
@@ -173,6 +174,8 @@ export interface AppServices {
     /** Was das Add-in unter «Über» von sich sagt; `null`: Es beschreibt sich nicht */
     about?(id: string): Promise<LinusAbout | null>
   }
+  /** Quick Actions für die Einstellungen; ohne sie fehlt der Eintrag */
+  quickActions?: QuickActionsAccess
   /** Meldet jede Änderung; sichert den Zwischenstand */
   contentChanged(html: string): void
   /** Alles rückgängig gemacht: Es gilt wieder der geladene Text */

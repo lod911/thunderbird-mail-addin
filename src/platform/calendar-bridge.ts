@@ -1,18 +1,22 @@
-// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach Einstellungen und
-// Befehlen darf jedes Linus-Add-in fragen (siehe `core/settings/describe` und
-// `core/commands/shared`), alles andere nur Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail;
-// der Kalender macht dann ohne Linus-Mail weiter.
+// Gespräch mit dem Add-in Linus-Kalender: Es fragt, Linus-Mail antwortet. Nach Einstellungen,
+// Befehlen und Quick Actions darf jedes Linus-Add-in fragen (siehe `core/settings/describe`,
+// `core/commands/shared` und `linus-common/quick-actions-conversation`), alles andere nur
+// Linus-Kalender. Auf eine Frage, die diese Version nicht kennt, schweigt Linus-Mail; der Kalender
+// macht dann ohne Linus-Mail weiter.
 
 import { isSharedCommand, SHARED_COMMANDS, type SharedCommandId } from '../core/commands/shared'
 import { describeSettings, withSetting } from '../core/settings/describe'
 import type { Settings } from '../core/settings/settings'
-import { LINUS_ADDONS, siblingsOf } from '../core/settings/siblings'
+import { LINUS_ADDONS, SETTINGS_GROUP, siblingsOf } from '../core/settings/siblings'
+import type { QuickActionsAccess } from '../linus-common/quick-actions'
+import { answerQuickActions } from '../linus-common/quick-actions-conversation'
+import type { SettingsAnswer } from '../linus-common/settings'
 import { RESPONSE_KINDS, type ResponseKind } from './respond'
 import { getAddonVersion } from './runtime'
 
 export const LINUS_CALENDAR_ID = 'calendar-addin@lod911'
 const OWN_ID = 'mail-addin@lod911'
-/** Unter diesem Namen steht die Gruppe im Dialog «Einstellungen» der anderen Add-ins */
+/** Unter diesem Namen stehen die Befehle im Befehlsmenü der anderen Add-ins */
 const OWN_NAME = LINUS_ADDONS.find(({ id }) => id === OWN_ID)?.name ?? ''
 const SIBLING_IDS = new Set(siblingsOf(OWN_ID).map(({ id }) => id))
 
@@ -25,6 +29,8 @@ export interface CalendarBridgeHost {
   loadSettings(): Promise<Settings>
   /** Speichert die Einstellungen und passt Thunderbird an die Arbeitsweise an */
   saveSettings(settings: Settings): Promise<void>
+  /** Konten, Ordner und Quick Actions, derselbe Zugang wie im eigenen Dialog */
+  quickActions: QuickActionsAccess
 }
 
 type Request = { type?: unknown } & Record<string, unknown>
@@ -54,19 +60,21 @@ async function respond(request: Request, host: CalendarBridgeHost) {
   return { handled: true }
 }
 
+const describe = (settings: Settings): SettingsAnswer => ({
+  ...SETTINGS_GROUP,
+  quickActions: true,
+  sections: describeSettings(settings),
+})
+
 /**
  * Ein Feld der Einstellungen ändern. Die Antwort beschreibt den Stand danach: Ein Feld kann andere
  * erscheinen oder verschwinden lassen.
  */
-async function setSetting(request: Request, host: CalendarBridgeHost) {
+async function setSetting(request: Request, host: CalendarBridgeHost): Promise<SettingsAnswer> {
   const settings = await host.loadSettings()
   const changed = withSetting(settings, request.key, request.value)
   if (changed) await host.saveSettings(changed)
-  return {
-    name: OWN_NAME,
-    changed: changed !== null,
-    sections: describeSettings(changed ?? settings),
-  }
+  return { ...describe(changed ?? settings), changed: changed !== null }
 }
 
 /**
@@ -120,15 +128,16 @@ export function hostCalendarBridge(host: CalendarBridgeHost): void {
     const request = (message ?? {}) as Request
     switch (request.type) {
       case 'settings':
-        return host
-          .loadSettings()
-          .then((settings) => ({ name: OWN_NAME, sections: describeSettings(settings) }))
+        return host.loadSettings().then(describe)
       case 'setSetting':
         return setSetting(request, host)
       case 'commands':
         return Promise.resolve({ name: OWN_NAME, commands: SHARED_COMMANDS })
       case 'runCommand':
         return Promise.resolve(runCommand(request, host))
+      case 'quickActions':
+      case 'changeQuickActions':
+        return answerQuickActions(host.quickActions, request)
     }
     if (sender.id !== LINUS_CALENDAR_ID) return undefined
     switch (request.type) {

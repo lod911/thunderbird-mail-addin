@@ -39,6 +39,15 @@ async function show(initial: Settings = DEFAULT_SETTINGS) {
       set: vi.fn(async () => null),
       about: vi.fn(async () => null),
     },
+    quickActions: {
+      load: vi.fn(async () => ({
+        accounts: [
+          { id: 'account1', name: 'Büro', folders: [{ path: '/Archiv', name: 'Archiv' }] },
+        ],
+        actions: [],
+      })),
+      change: vi.fn(async () => null),
+    },
     openLink: vi.fn(),
     loadPublishedChangelog: vi.fn(async () => []),
     close: vi.fn(),
@@ -60,25 +69,36 @@ afterEach(() => {
 })
 
 describe('Tab «Einstellungen» (Schraubenschlüssel der Add-on-Verwaltung)', () => {
-  it('zeigt nur den Dialog, mit Linus-Editor zuoberst und den anderen darunter', async () => {
-    await show()
+  it('zeigt nur den Dialog, mit Linus-Mail zuoberst und den anderen darunter', async () => {
+    const { services } = await show()
     expect($$('[role="dialog"]')).toHaveLength(1)
     expect($('.lsd')?.classList.contains('page')).toBe(true)
     expect(host.children).toHaveLength(1)
     expect($$('.setn .grp').map((group) => group.textContent)).toEqual([
-      'Linus-Editor',
+      'Linus-Mail',
       'Linus-Kalender',
     ])
+    expect($$('.setn .subgrp').map((subgroup) => subgroup.textContent)).toEqual(['Linus-Editor'])
     expect($$('.setn [role="tab"]').map((tab) => tab.textContent)).toEqual([
       'Arbeitsweise',
       'Text',
       'Antworten und Senden',
       'Bilder und Sicherung',
       'Übertragen',
+      'Quick Actions',
       'Über',
       'Ansicht',
       'Über',
     ])
+    // Konten und Ordner liest erst, wer den Eintrag öffnet
+    expect(services.quickActions.load).not.toHaveBeenCalled()
+  })
+
+  it('zeigt die Quick Actions auch hier', async () => {
+    await show()
+    await userEvent.click($('#settings-tab-quick-actions') as Element)
+    await vi.waitFor(() => expect($('.qacc h4')?.textContent).toBe('Büro'))
+    expect($('.qacc .none')?.textContent).toBe('Noch keine Quick Action')
   })
 
   it('speichert eine Änderung und zeigt sie gleich', async () => {

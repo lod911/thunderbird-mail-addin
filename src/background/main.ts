@@ -31,6 +31,7 @@ import {
 import { refusalText } from '../platform/mail-action-messages'
 import { findTargetFolder } from '../platform/mail-action-target'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
+import { quickActionsAccess } from '../platform/quick-actions'
 import {
   beginNewMail,
   beginResponse,
@@ -141,6 +142,7 @@ hostCalendarBridge({
   loadSettings: async () => parseSettings(await loadStoredSettings()),
   // Offene Editoren erfahren es über den Speicher, wie bei einer Änderung in einem anderen Editor
   saveSettings: (settings) => storeSettings(settings).then(() => applyWorkMode(settings)),
+  quickActions: quickActionsAccess,
 })
 onNewMail((tabId) => {
   // Wer ausdrücklich den Editor wählt, will HTML, auch wenn der Absender sonst «nur Text» schreibt

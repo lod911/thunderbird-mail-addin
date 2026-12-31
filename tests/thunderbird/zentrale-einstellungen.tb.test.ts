@@ -94,7 +94,7 @@ describe.runIf(hasCalendar)('Zentrale Einstellungen mit Linus-Kalender', () => {
   it('zeigt Linus-Kalender als eigene Gruppe unter den Einstellungen des Editors', async () => {
     const shown = await showCalendar()
 
-    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Kalender'])
+    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Mail', 'Linus-Kalender'])
     expect(shown.titles.length).toBeGreaterThan(0)
     expect(shown.text).toContain('gehören zum Add-in Linus-Kalender')
     expect(shown.check).not.toBeNull()

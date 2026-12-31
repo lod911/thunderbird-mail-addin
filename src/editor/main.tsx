@@ -46,6 +46,7 @@ import { connectEditorMenu } from '../platform/menus'
 import { loadMailHeader } from '../platform/messages'
 import { requestClipboard } from '../platform/permissions'
 import { loadPublishedChangelog } from '../platform/published-changelog'
+import { quickActionsAccess } from '../platform/quick-actions'
 import { getAddonVersion } from '../platform/runtime'
 import { loadSiblingCommands, runSiblingCommand } from '../platform/sibling-commands'
 import {
@@ -480,6 +481,7 @@ async function start(root: HTMLElement): Promise<void> {
         set: setSiblingSetting,
         about: loadSiblingAbout,
       },
+      quickActions: quickActionsAccess,
       siblingCommands: { load: loadSiblingCommands, run: runSiblingCommand },
       ...(target.purpose !== 'signature' && {
         findTime: async () =>

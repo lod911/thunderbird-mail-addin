@@ -9,7 +9,7 @@ import { createContext } from 'preact'
 import { useContext, useMemo, useRef, useState } from 'preact/hooks'
 import { describeSettings, withSetting } from '../../core/settings/describe'
 import { exportSettings, importSettings, type Settings } from '../../core/settings/settings'
-import { LINUS_MAIL_ID } from '../../core/settings/siblings'
+import { LINUS_MAIL_ID, SETTINGS_GROUP } from '../../core/settings/siblings'
 import {
   type ExtraSection,
   SettingsDialog as LinusSettings,
@@ -18,13 +18,18 @@ import {
 import type { AppServices } from '../app'
 import { useDraggable } from './drag-dialog'
 
+export type SettingsServices = Pick<
+  AppServices,
+  'siblingSettings' | 'quickActions' | 'openLink' | 'loadPublishedChangelog'
+>
+
 /** Was der Dialog braucht: im Editor die App selbst, im Tab «Einstellungen» die Seite */
 export interface SettingsHost {
   settings: Settings
   /** Die installierte Version laut Manifest */
   version: string
   changeSettings(patch: Partial<Settings>): void
-  services: Pick<AppServices, 'siblingSettings' | 'openLink' | 'loadPublishedChangelog'>
+  services: SettingsServices
 }
 
 interface SettingsDialogProps {
@@ -165,7 +170,7 @@ export function SettingsDialog({ app, onClose, asPage = false }: SettingsDialogP
       <LinusSettings
         own={{
           id: LINUS_MAIL_ID,
-          name: 'Linus-Editor',
+          ...SETTINGS_GROUP,
           sections: describeSettings(app.settings),
           change: (key, value) => {
             const changed = withSetting(app.settings, key, value)
@@ -173,6 +178,7 @@ export function SettingsDialog({ app, onClose, asPage = false }: SettingsDialogP
             if (changed) app.changeSettings({ [name]: changed[name] })
           },
           extras: EXTRAS,
+          ...(app.services.quickActions && { quickActions: app.services.quickActions }),
           about: describeSelf,
         }}
         siblings={siblings}

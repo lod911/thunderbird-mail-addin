@@ -50,7 +50,7 @@ describe.runIf(hasSearch)('Linus-Editor neben Linus-Suche', () => {
       return result;
     `)
 
-    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Editor', 'Linus-Suche'])
+    expect(shown.groups.slice(0, 2)).toEqual(['Linus-Mail', 'Linus-Suche'])
     expect(shown.text).toContain('gehören zum Add-in Linus-Suche')
   })
 

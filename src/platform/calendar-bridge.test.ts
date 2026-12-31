@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type Settings } from '../core/settings/settings'
+import type { QuickActionChange, QuickActionsState } from '../linus-common/quick-actions'
+import { parseSiblingSettings } from '../linus-common/settings'
 import {
   hostCalendarBridge,
   LINUS_CALENDAR_ID,
@@ -31,6 +33,14 @@ let stored: Settings
 const saveSettings = vi.fn(async (settings: Settings) => {
   stored = settings
 })
+const QUICK_ACTIONS: QuickActionsState = {
+  accounts: [{ id: 'account1', name: 'Büro', folders: [{ path: '/Archiv', name: 'Archiv' }] }],
+  actions: [],
+}
+const quickActions = {
+  load: vi.fn(async () => QUICK_ACTIONS),
+  change: vi.fn(async (_change: QuickActionChange) => ({ state: QUICK_ACTIONS, id: 'neu-1' })),
+}
 const ask = (message: unknown, id: string = LINUS_CALENDAR_ID) => listener(message, { id })
 
 beforeEach(() => {
@@ -42,7 +52,15 @@ beforeEach(() => {
   api.messages.query.mockReset().mockResolvedValue({ messages: [] })
   stored = { ...DEFAULT_SETTINGS }
   saveSettings.mockClear()
-  hostCalendarBridge({ respond, newMail, loadSettings: async () => stored, saveSettings })
+  quickActions.load.mockClear()
+  quickActions.change.mockClear()
+  hostCalendarBridge({
+    respond,
+    newMail,
+    loadSettings: async () => stored,
+    saveSettings,
+    quickActions,
+  })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -148,8 +166,12 @@ describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus
     ])
     expect(shown(answer, 'font')).toBe('Arial')
     expect(saveSettings).not.toHaveBeenCalled()
-    // Unter diesem Namen steht die Gruppe im Dialog der anderen Add-ins
-    expect(answer.name).toBe('Linus-Editor')
+    // So steht die Gruppe im Dialog der anderen Add-ins, gleich wie im eigenen
+    expect(parseSiblingSettings('mail-addin@lod911', answer)).toMatchObject({
+      name: 'Linus-Mail',
+      subgroup: 'Linus-Editor',
+      quickActions: true,
+    })
   })
 
   it('gibt jedem Linus-Add-in Auskunft über die Einstellungen, alles andere nur Linus-Kalender', async () => {
@@ -164,8 +186,13 @@ describe('«settings» und «setSetting»: die Einstellungen im Dialog von Linus
       { type: 'setSetting', key: 'replyHeader', value: false },
       'search-addin@lod911',
     )) as Described
-    expect(answer.changed).toBe(true)
-    expect(answer.name).toBe('Linus-Editor')
+    // Auch nach einer Änderung: Sonst verschwände der Eintrag «Quick Actions»
+    expect(answer).toMatchObject({
+      changed: true,
+      name: 'Linus-Mail',
+      subgroup: 'Linus-Editor',
+      quickActions: true,
+    })
     expect(stored.replyHeader).toBe(false)
     expect(respond).not.toHaveBeenCalled()
   })
@@ -236,6 +263,37 @@ describe('«commands» und «runCommand»: die Befehle im Befehlsmenü der ander
     expect(ask({ type: 'commands' }, 'fremd@example.com')).toBeUndefined()
     expect(ask({ type: 'runCommand', id: 'new-mail' }, 'fremd@example.com')).toBeUndefined()
     expect(newMail).not.toHaveBeenCalled()
+  })
+})
+
+describe('«quickActions» und «changeQuickActions»: im Dialog der anderen Linus-Add-ins', () => {
+  const change = { kind: 'remove', id: 'a-1' }
+
+  it('nennt jedem Linus-Add-in den Stand und ändert ihn', async () => {
+    for (const id of [LINUS_CALENDAR_ID, 'search-addin@lod911', 'mail-viewer-addin@lod911']) {
+      expect(await ask({ type: 'quickActions' }, id)).toEqual(QUICK_ACTIONS)
+      expect(await ask({ type: 'changeQuickActions', change }, id)).toEqual({
+        state: QUICK_ACTIONS,
+        id: 'neu-1',
+      })
+    }
+    expect(quickActions.change.mock.calls).toEqual([[change], [change], [change]])
+  })
+
+  it('lehnt eine unstimmige Änderung ab', async () => {
+    for (const wrong of [undefined, { kind: 'clear' }, { kind: 'remove', id: 'a"]' }]) {
+      expect(await ask({ type: 'changeQuickActions', change: wrong })).toEqual({ refused: true })
+    }
+    expect(quickActions.change).not.toHaveBeenCalled()
+  })
+
+  it('antwortet auch hier keinem anderen Add-in', () => {
+    for (const id of ['fremd@example.com', '', 'mail-addin@lod911']) {
+      expect(ask({ type: 'quickActions' }, id)).toBeUndefined()
+      expect(ask({ type: 'changeQuickActions', change }, id)).toBeUndefined()
+    }
+    expect(quickActions.load).not.toHaveBeenCalled()
+    expect(quickActions.change).not.toHaveBeenCalled()
   })
 })
 
