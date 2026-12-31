@@ -55,16 +55,17 @@ describe('Knöpfe der Quick Actions', () => {
     },
   )
 
-  it('meldet einen Klick mit Kennung und Hauptfenster', () => {
-    const listeners: ((id: string, windowId: number) => void)[] = []
-    const addListener = (listener: () => void) => listeners.push(listener)
+  it('meldet einen Klick mit Hauptfenster und Herkunft der Mails und gibt die Antwort zurück', async () => {
+    const addListener = vi.fn()
     vi.stubGlobal('messenger', { mailActions: { onClicked: { addListener } } })
-    const onClick = vi.fn()
+    const onClick = vi.fn(async () => ({ refusal: 'geht nicht' }))
+    const sources = [{ accountId: 'account1', folderPath: '/Posteingang', isRemovable: true }]
 
     onMailActionClicked(onClick)
-    for (const listener of listeners) listener('a1', 7)
+    const [listener] = addListener.mock.calls[0] ?? []
 
-    expect(onClick).toHaveBeenCalledWith('a1', 7)
+    expect(await listener('a1', 7, sources)).toEqual({ refusal: 'geht nicht' })
+    expect(onClick).toHaveBeenCalledWith('a1', 7, sources)
   })
 
   it('bleibt ohne Experiment still', async () => {

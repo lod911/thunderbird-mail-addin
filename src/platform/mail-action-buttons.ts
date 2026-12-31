@@ -1,8 +1,19 @@
+import type { MailSource } from '../core/mail-actions/block-reason'
 import { type MailAction, parseMailActions } from '../core/mail-actions/mail-actions'
+
+/** Zielordner, in den das Experiment die Mails verschiebt, oder der Text, warum es nichts tut */
+export type MailActionAnswer =
+  { target: Pick<MailAction, 'accountId' | 'folderPath'> } | { refusal: string }
+
+type ClickListener = (
+  id: string,
+  windowId: number,
+  sources: MailSource[],
+) => Promise<MailActionAnswer>
 
 interface MailActionsApi {
   setButtons(buttons: Pick<MailAction, 'id' | 'name' | 'color'>[]): Promise<void>
-  onClicked: { addListener(listener: (id: string, windowId: number) => void): void }
+  onClicked: { addListener(listener: ClickListener): void }
 }
 
 // Ohne Experiment gibt es die Knöpfe nicht
@@ -20,7 +31,11 @@ export async function setMailActionButtons(stored: unknown): Promise<void> {
   await api()?.setButtons(buttons)
 }
 
-/** Klick auf einen Knopf; `windowId` ist das Hauptfenster, in dem geklickt wurde. */
-export function onMailActionClicked(listener: (id: string, windowId: number) => void): void {
+/**
+ * Klick auf einen Knopf; `windowId` ist das Hauptfenster, in dem geklickt wurde, `sources` nennt die
+ * Ordner der Mails, die dort im Augenblick des Klicks markiert waren. Die Antwort führt das
+ * Experiment aus.
+ */
+export function onMailActionClicked(listener: ClickListener): void {
   api()?.onClicked.addListener(listener)
 }

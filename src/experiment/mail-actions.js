@@ -1,5 +1,6 @@
 // Läuft im Innern von Thunderbird, mit vollen Rechten. Einzige Aufgabe: Quick Actions als Knöpfe der
-// obersten Symbolleiste anbieten. Wo sie stehen, bestimmt allein der User im Dialog «Symbolleiste
+// obersten Symbolleiste anbieten und nach einem Klick die markierten Mails als gelesen in den
+// Zielordner verschieben. Wo die Knöpfe stehen, bestimmt allein der User im Dialog «Symbolleiste
 // anpassen»; Thunderbird merkt sich den Platz unter der Kennung des Knopfs.
 // Eine offizielle Schnittstelle erlaubt je Add-in nur einen Knopf. Ändert Thunderbird sein Inneres,
 // fehlen die Knöpfe, und der Grund steht in der Fehlerkonsole; alles andere läuft weiter.
@@ -8,6 +9,7 @@
 const PREF = 'extensions.mail-addin.mailActions'
 const PREFIX = 'mail-addin-action-'
 const LABELS = 'mail-addin-actions'
+const NOTICE = 'mail-addin-action-notice'
 
 const MAIN_WINDOW = 'chrome://messenger/content/messenger.xhtml'
 const DETAILS = 'resource:///modules/CustomizableItemsDetails.mjs'
@@ -16,6 +18,9 @@ const BUTTON = 'chrome://messenger/content/unifiedtoolbar/unified-toolbar-button
 const FOLDER_ICON = 'chrome://messenger/skin/icons/new/compact/folder.svg'
 const XHTML = 'http://www.w3.org/1999/xhtml'
 const MODULE_TIMEOUT_MS = 30_000
+const ANSWER_TIMEOUT_MS = 15_000
+/** Ab dann sagt eine Meldung, dass noch verschoben wird */
+const SLOW_MS = 1000
 
 const report = (text, error) => console.error(`[Mail-Editor] ${text}`, error)
 
@@ -42,6 +47,14 @@ const systemItems = () => ChromeUtils.importESModule(DETAILS).default
 
 /** Die Leisten aller Hauptfenster lesen Belegung und Angebot neu ein. */
 const redrawToolbars = () => Services.obs.notifyObservers(null, 'unified-toolbar-state-change')
+
+/** Thunderbirds eigene Meldungsleiste unten im Hauptfenster */
+const noticesOf = (win) => win.specialTabs.msgNotificationBar
+
+function removeNotice(win) {
+  const notice = noticesOf(win).getNotificationWithValue(NOTICE)
+  if (notice) noticesOf(win).removeNotification(notice, true)
+}
 
 /** Nimmt eigene Knöpfe, die es nicht mehr gibt, aus der gespeicherten Belegung. */
 function forgetPlaces(actions) {
@@ -147,6 +160,106 @@ const ownItemsIn = (win) =>
 
 const ownTemplatesIn = (win) => win.document.querySelectorAll(`template[id^="${PREFIX}"]`)
 
+// Nicht zuoberst: Alle Experiment-Skripte teilen sich dort ihre Namen
+const timers = () => ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs')
+const mailServices = () =>
+  ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs').MailServices
+
+/** Zugeklappte Threads gibt Thunderbird ganz mit; leer, wenn keine Mailliste offen ist. */
+const selectedMailsOf = (win) => {
+  const view = win.document.getElementById('tabmail').currentAbout3Pane?.gDBView
+  return [...(view?.getSelectedMsgHdrs() ?? [])]
+}
+
+const mailKeyOf = ({ folder, messageKey }) => `${folder.URI}#${messageKey}`
+
+const groupByFolder = (mails) => Map.groupBy(mails, ({ folder }) => folder)
+
+/** Ob die Mail nachweislich noch am alten Ort liegt */
+function isInPlace({ folder, messageKey }) {
+  try {
+    return folder.msgDatabase.containsKey(messageKey)
+  } catch {
+    return false
+  }
+}
+
+function markRead(mails, isRead) {
+  for (const [folder, own] of groupByFolder(mails)) folder.markMessagesRead(own, isRead)
+}
+
+/** Mails eines einzigen Ordners */
+function moveMails(folder, mails, target, msgWindow) {
+  return new Promise((resolve, reject) => {
+    const listener = {
+      QueryInterface: ChromeUtils.generateQI(['nsIMsgCopyServiceListener']),
+      onStartCopy() {},
+      onProgress() {},
+      setMessageKey() {},
+      getMessageId: () => null,
+      onStopCopy(status) {
+        if (status === Cr.NS_OK) resolve()
+        else reject(new Error(`Verschieben endete mit Fehler ${status}`))
+      },
+    }
+    // Der zweitletzte Wert ist je nach Thunderbird das Fenster oder «Handlung des Users»; ein
+    // Fenster gilt auch als Letzteres. Der letzte macht das Verschieben rückgängig zu machen.
+    mailServices().copy.copyMessages(folder, mails, target, true, listener, msgWindow ?? true, true)
+  })
+}
+
+/**
+ * «Rückgängig» nimmt in einem Schritt zurück, was `work` verschiebt. Der Schritt endet spätestens
+ * mit `gaveUp`: Solange er offen ist, geht «Rückgängig» in ganz Thunderbird nicht.
+ */
+async function asOneUndoStep(work, gaveUp) {
+  const { transactionManager } = mailServices().txns
+  transactionManager.beginBatch(null)
+  const working = work()
+  try {
+    await Promise.race([working, gaveUp])
+  } finally {
+    transactionManager.endBatch(false)
+  }
+  await working
+}
+
+/**
+ * Erst gelesen, dann verschieben: Am neuen Ort hat eine Mail nicht bei jedem Konto gleich ihre neue
+ * Kennung, und «Rückgängig» holt sie so zurück, wie sie beim Verschieben war. Misslingt etwas,
+ * ist das Lesezeichen leicht zurückzunehmen. Ergibt `null`, wenn alles klappte. Nach
+ * `hasStarted` ist offen, wo die Mails liegen: Der Server kann vor dem Fehler verschoben haben.
+ */
+async function markAndMove(mails, target, msgWindow, gaveUp) {
+  const unread = mails.filter(({ isRead }) => !isRead)
+  const sources = [...groupByFolder(mails)].filter(([folder]) => folder !== target)
+  let hasStarted = false
+  // Ordner um Ordner: Gleichzeitig wäre bei einem Fehler offen, was die anderen noch tun
+  const moveAll = async () => {
+    for (const [folder, own] of sources) {
+      hasStarted = true
+      await moveMails(folder, own, target, msgWindow)
+    }
+  }
+  try {
+    if (typeof mailServices().copy.copyMessages !== 'function') {
+      throw new Error('Thunderbird fehlt die Schnittstelle zum Verschieben')
+    }
+    markRead(unread, true)
+    // Der gemeinsame Schritt nähme auch auf, was der User daneben tut; darum nur, wo nötig
+    if (sources.length > 1) await asOneUndoStep(moveAll, gaveUp)
+    else await moveAll()
+    return null
+  } catch (error) {
+    try {
+      markRead(unread.filter(isInPlace), false)
+    } catch (markError) {
+      report('Mails bleiben als gelesen markiert', markError)
+    }
+    return { error, hasStarted }
+  }
+}
+
 /** Bis das Hintergrundskript den Stand aus dem Speicher setzt, gilt der gemerkte. */
 const readPref = () => {
   try {
@@ -201,11 +314,18 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   windows = new Map()
   clickListeners = new Set()
   labelRevision = 0
+  /** Mails laufender Vorgänge aller Fenster: Ein zweiter Vorgang könnte sie verdoppeln */
+  movingMails = new Set()
+  /**
+   * Meldet Thunderbird das Ende nie, ist danach wenigstens das Fenster wieder frei. Lang, weil viele
+   * grosse Mails auf einem langsamen Server so lange brauchen dürfen.
+   */
+  giveUpAfterMs = 5 * 60_000
 
   // Thunderbird merkt sich den Zuhörer: Ein Klick weckt auch ein schlafendes Hintergrundskript
   PERSISTENT_EVENTS = {
     onClicked({ fire }) {
-      const listener = (id, windowId) => fire.async(id, windowId)
+      const listener = (...args) => fire.async(...args)
       this.clickListeners.add(listener)
       return {
         unregister: () => this.clickListeners.delete(listener),
@@ -280,14 +400,133 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     }
   }
 
-  onClick = ({ target }) => {
+  onClick = ({ target, detail }) => {
     const button = target.closest('button')
     const item = button?.closest(`li[item-id^="${PREFIX}"]`)
     if (!item || button.disabled) return
-    const { id } = this.extension.windowManager.getWrapper(item.ownerDocument.defaultView)
-    for (const listener of this.clickListeners) {
-      listener(item.getAttribute('item-id').slice(PREFIX.length), id)
+    // Der zweite Klick eines Doppelklicks träfe die Mail, die Thunderbird danach markiert
+    if (detail > 1) return
+    const win = item.ownerDocument.defaultView
+    const entry = this.windows.get(win)
+    if (entry.currentRun) return
+    const currentRun = {}
+    entry.currentRun = currentRun
+    // Nach dem Aufgeben kann schon der nächste Vorgang laufen; dessen Sperre bleibt
+    const release = () => {
+      if (entry.currentRun === currentRun) entry.currentRun = null
     }
+    this.run(win, item.getAttribute('item-id').slice(PREFIX.length), release)
+      .catch((error) => report('Quick Action ist fehlgeschlagen', error))
+      .finally(release)
+  }
+
+  /** Läuft ab der Antwort des Hintergrundskripts ohne dieses: Thunderbird beendet es mittendrin. */
+  async run(win, id, release) {
+    const { clearTimeout, setTimeout } = timers()
+    const { name } = this.actions.find((action) => action.id === id)
+    let notice = Promise.resolve()
+    // Eine nach der andern, sonst stünden zwei Meldungen da
+    const sayNext = (text) => {
+      notice = notice
+        .then(() => this.say(win, text))
+        .catch((error) => report('Meldung einer Quick Action fehlt', error))
+      return notice
+    }
+    const slowTimer = setTimeout(() => sayNext(this.text('mailActionMoving', name)), SLOW_MS)
+    let stuckTimer
+    const gaveUp = new Promise((resolve) => {
+      stuckTimer = setTimeout(() => {
+        release()
+        sayNext(this.text('mailActionStuck', name))
+        resolve()
+      }, this.giveUpAfterMs)
+    })
+    const result = await this.moveSelection(win, id, name, gaveUp)
+    clearTimeout(slowTimer)
+    clearTimeout(stuckTimer)
+    await sayNext(result)
+  }
+
+  /** Verschiebt, was jetzt markiert ist. Ergibt den Text für den User; `null`, wenn alles klappte. */
+  async moveSelection(win, id, name, gaveUp) {
+    let mails
+    try {
+      // Vor dem ersten «await»: Danach kann schon etwas anderes markiert sein
+      mails = selectedMailsOf(win)
+    } catch (error) {
+      report('Quick Action ist fehlgeschlagen', error)
+      return this.text('mailActionNothingMoved', name)
+    }
+    const keys = mails.map(mailKeyOf)
+    if (keys.some((key) => this.movingMails.has(key)))
+      return this.text('mailActionStillMoving', name)
+    for (const key of keys) this.movingMails.add(key)
+    try {
+      return await this.moveMarked(win, id, name, mails, gaveUp)
+    } finally {
+      for (const key of keys) this.movingMails.delete(key)
+    }
+  }
+
+  async moveMarked(win, id, name, mails, gaveUp) {
+    let target
+    try {
+      const answer = await this.ask(id, this.extension.windowManager.getWrapper(win).id, mails)
+      if (answer.refusal) return answer.refusal
+      target = this.folderOf(answer.target)
+      if (!mails.every(isInPlace)) throw new Error('Eine Mail liegt nicht mehr am alten Ort')
+    } catch (error) {
+      report('Quick Action ist fehlgeschlagen', error)
+      return this.text('mailActionNothingMoved', name)
+    }
+    const failure = await markAndMove(mails, target, win.msgWindow, gaveUp)
+    if (!failure) return null
+    report('Quick Action ist fehlgeschlagen', failure.error)
+    return this.text(failure.hasStarted ? 'mailActionMoveUnclear' : 'mailActionNothingMoved', name)
+  }
+
+  /** Ob und wohin die Mails gehen, entscheidet das Hintergrundskript; es wacht dafür auf. */
+  ask(id, windowId, mails) {
+    const { setTimeout } = timers()
+    const { folderManager } = this.extension
+    const sources = [...groupByFolder(mails).keys()].map((folder) => {
+      const { accountId, path } = folderManager.convert(folder)
+      return { accountId, folderPath: path, isRemovable: folder.canDeleteMessages }
+    })
+    const [listener] = this.clickListeners
+    if (!listener) throw new Error('Das Hintergrundskript hört nicht zu')
+    // Endet es vor der Antwort, käme keine mehr, und der Knopf bliebe tot
+    const timeout = new Promise((_, reject) => {
+      const giveUp = () => reject(new Error('Das Hintergrundskript antwortet nicht'))
+      setTimeout(giveUp, ANSWER_TIMEOUT_MS)
+    })
+    return Promise.race([listener(id, windowId, sources), timeout])
+  }
+
+  folderOf({ accountId, folderPath }) {
+    try {
+      return this.extension.folderManager.get(accountId, folderPath)
+    } catch {
+      // Thunderbirds eigener Fehler nennt den Ordner, und der gehört nicht in die Konsole
+      throw new Error('Den Zielordner gibt es nicht mehr')
+    }
+  }
+
+  text(key, ...substitutions) {
+    return this.extension.localizeMessage(key, substitutions)
+  }
+
+  /** Meldung unten im Hauptfenster an Stelle der vorigen; `null` nimmt sie nur weg. */
+  async say(win, text) {
+    // Inzwischen kann das Fenster zu oder das Add-in ausgeschaltet sein
+    if (!this.isRunning || !this.windows.has(win)) return
+    removeNotice(win)
+    if (text === null) return
+    const notices = noticesOf(win)
+    await notices.appendNotification(NOTICE, {
+      label: text,
+      priority: notices.PRIORITY_WARNING_MEDIUM,
+    })
   }
 
   /** Stellt Angebot, Beschriftung und Farbe um, in allen Hauptfenstern. */
@@ -336,6 +575,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     document.getElementById('unifiedToolbarContent').removeEventListener('click', this.onClick)
     for (const node of [...ownTemplatesIn(win), ...ownItemsIn(win)]) node.remove()
     document.l10n.removeResourceIds([entry.labels])
+    removeNotice(win)
   }
 
   /** Vorlage und schon gezeichnete Knöpfe: Thunderbird verwendet diese weiter */

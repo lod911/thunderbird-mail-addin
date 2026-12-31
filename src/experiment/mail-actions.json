@@ -42,11 +42,24 @@
       {
         "name": "onClicked",
         "type": "function",
-        "description": "Klick auf einen Knopf, mit dem Hauptfenster, in dem geklickt wurde.",
+        "description": "Klick auf einen Knopf, mit dem Hauptfenster, in dem geklickt wurde, und den Ordnern der Mails, die dort markiert waren. Der Zuhörer antwortet mit dem Zielordner (target) oder mit dem Text, warum nichts geschieht (refusal).",
         "parameters": [
           { "name": "id", "type": "string" },
-          { "name": "windowId", "type": "integer" }
-        ]
+          { "name": "windowId", "type": "integer" },
+          {
+            "name": "sources",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": { "type": "string" },
+                "folderPath": { "type": "string" },
+                "isRemovable": { "type": "boolean" }
+              }
+            }
+          }
+        ],
+        "returns": { "type": "object", "additionalProperties": { "type": "any" } }
       }
     ]
   }

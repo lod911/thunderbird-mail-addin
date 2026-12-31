@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { MailAction } from '../core/mail-actions/mail-actions'
+import { decideMailAction } from './mail-action-decision'
+
+const action: MailAction = {
+  id: 'a1',
+  name: 'Archiv',
+  color: '#1f6feb',
+  accountId: 'account1',
+  folderPath: '/Archiv',
+}
+const inbox = { accountId: 'account1', folderPath: '/Posteingang', isRemovable: true }
+
+function createOps() {
+  return {
+    loadActions: vi.fn(async () => [{ ...action, id: 'a0', folderPath: '/Anderswo' }, action]),
+    findTarget: vi.fn(async (): Promise<{ canAddMessages: boolean } | null> => {
+      return { canAddMessages: true }
+    }),
+    refusalText: vi.fn((reason: string, { name }: { name: string }) => `${name}: ${reason}`),
+  }
+}
+
+describe('decideMailAction', () => {
+  it('nennt den Zielordner der geklickten Quick Action', async () => {
+    const ops = createOps()
+
+    expect(await decideMailAction('a1', [inbox], ops)).toEqual({
+      target: { accountId: 'account1', folderPath: '/Archiv' },
+    })
+    expect(ops.findTarget).toHaveBeenCalledWith(action)
+  })
+
+  it('sagt mit dem Grund ab, wenn eine Regel dagegen spricht', async () => {
+    const mails = [{ ...inbox, accountId: 'account2' }]
+
+    expect(await decideMailAction('a1', mails, createOps())).toEqual({
+      refusal: 'Archiv: otherAccount',
+    })
+  })
+
+  it('sagt ab, wenn es den Zielordner nicht mehr gibt', async () => {
+    const ops = createOps()
+    ops.findTarget.mockResolvedValue(null)
+
+    expect(await decideMailAction('a1', [inbox], ops)).toEqual({ refusal: 'Archiv: folderMissing' })
+  })
+
+  it('meldet einen Fehler, wenn es die Quick Action nicht mehr gibt', async () => {
+    await expect(decideMailAction('weg', [inbox], createOps())).rejects.toThrow('gibt es nicht')
+  })
+})

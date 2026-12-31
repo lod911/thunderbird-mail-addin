@@ -31,12 +31,12 @@ Thunderbird zeigt bei der Installation, was das Add-in darf. Jedes Recht hat ein
 
 | Recht | Wozu |
 |---|---|
-| Vollzugriff (Experiment-Code) | Thunderbirds Verfassen-Fenster verstecken und zeigen, solange der Linus-Editor offen ist; die Antwortknöpfe ins Lesefenster setzen und auf Wunsch die Originalknöpfe ausblenden; einen Anhang aus dem Editor im Standardprogramm öffnen, speichern und drucken. Die Schnittstelle für Add-ins kann das nicht. Thunderbird meldet deshalb «Vollzugriff auf Thunderbird und Ihren Computer». |
+| Vollzugriff (Experiment-Code) | Thunderbirds Verfassen-Fenster verstecken und zeigen, solange der Linus-Editor offen ist; die Antwortknöpfe ins Lesefenster setzen und auf Wunsch die Originalknöpfe ausblenden; Quick Actions als Knöpfe in der obersten Leiste anbieten und nach einem Klick darauf die markierten Mails als gelesen markieren und in den Zielordner verschieben; einen Anhang aus dem Editor im Standardprogramm öffnen, speichern und drucken. Die Schnittstelle für Add-ins kann das nicht. Thunderbird meldet deshalb «Vollzugriff auf Thunderbird und Ihren Computer». |
 | `compose` | Neue Mails, Antworten und Weiterleitungen beginnen und Text, Empfänger, Betreff und Anhänge zwischen Editor und Thunderbird übertragen. |
 | `compose.send` | Die Mail senden, wenn du im Editor auf «Senden» gehst. |
 | `compose.save` | Die Mail als Entwurf speichern. |
 | `messagesRead` | Absender, Empfänger, Datum und Betreff der Mail lesen, auf die du antwortest oder die du weiterleitest. |
-| `accountsRead` | Deine Absender-Adressen kennen und zur Auswahl anbieten. |
+| `accountsRead` | Deine Absender-Adressen kennen und zur Auswahl anbieten; den Zielordner einer Quick Action finden. |
 | `accountsIdentities` | Die Signatur eines Absenders speichern, wenn du sie im Editor bearbeitest. |
 | `addressBooks` | Empfänger beim Tippen vorschlagen. |
 | `menus` | Die Einträge «Linus-Editor» im Rechtsklick-Menü. |

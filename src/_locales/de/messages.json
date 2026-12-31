@@ -102,5 +102,53 @@
   "loadFailed": {
     "message": "Der Mailtext konnte nicht geladen werden. Schliesse den Editor und versuche es erneut.",
     "description": "Hinweis im Editor, wenn das Laden fehlschlägt"
+  },
+  "mailActionFolderMissing": {
+    "message": "«$1» geht nicht: Den Zielordner gibt es nicht mehr.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionFolderReadOnly": {
+    "message": "«$1» geht nicht: Der Zielordner nimmt keine Mails an.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionNothingSelected": {
+    "message": "«$1» geht nicht: Es ist keine Mail markiert.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionSeveralAccounts": {
+    "message": "«$1» geht nicht: Die markierten Mails liegen in mehreren Konten.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionOtherAccount": {
+    "message": "«$1» geht nicht: Der Zielordner liegt in einem anderen Konto.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionAlreadyThere": {
+    "message": "«$1» geht nicht: Die Mails liegen schon im Zielordner.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionSourceReadOnly": {
+    "message": "«$1» geht nicht: Aus diesem Ordner lassen sich keine Mails verschieben.",
+    "description": "Meldung im Hauptfenster nach dem Klick auf eine Quick Action; $1 ist ihr Name"
+  },
+  "mailActionMoving": {
+    "message": "«$1»: Die Mails werden verschoben …",
+    "description": "Meldung im Hauptfenster, solange eine Quick Action länger als eine Sekunde braucht; $1 ist ihr Name"
+  },
+  "mailActionNothingMoved": {
+    "message": "«$1» hat nicht geklappt. Es wurde nichts verschoben.",
+    "description": "Meldung im Hauptfenster, wenn eine Quick Action fehlschlägt, bevor das Verschieben beginnt; $1 ist ihr Name"
+  },
+  "mailActionMoveUnclear": {
+    "message": "«$1» hat nicht geklappt. Sieh im alten Ordner und im Zielordner nach, wo die Mails liegen.",
+    "description": "Meldung im Hauptfenster, wenn beim Verschieben ein Fehler kam; der Server kann die Mails trotzdem verschoben haben; $1 ist der Name der Quick Action"
+  },
+  "mailActionStillMoving": {
+    "message": "«$1» geht nicht: Mindestens eine der markierten Mails wird schon verschoben.",
+    "description": "Meldung im Hauptfenster, wenn eine der Mails schon unterwegs ist, etwa aus einem anderen Fenster; $1 ist der Name der Quick Action"
+  },
+  "mailActionStuck": {
+    "message": "«$1» dauert ungewöhnlich lange. Sieh im alten Ordner und im Zielordner nach, wo die Mails liegen.",
+    "description": "Meldung im Hauptfenster, wenn das Verschieben nach fünf Minuten nicht beendet ist; $1 ist der Name der Quick Action"
   }
 }

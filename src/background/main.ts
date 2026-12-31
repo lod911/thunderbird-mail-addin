@@ -1,3 +1,4 @@
+import { parseMailActions } from '../core/mail-actions/mail-actions'
 import { parseSettings } from '../core/settings/settings'
 import { EDITOR_MENU } from '../editor/context-menu'
 import { hostAbout } from '../platform/about'
@@ -21,6 +22,8 @@ import {
 } from '../platform/compose-visibility'
 import { getMessage } from '../platform/i18n'
 import { onMailActionClicked, setMailActionButtons } from '../platform/mail-action-buttons'
+import { refusalText } from '../platform/mail-action-messages'
+import { findTargetFolder } from '../platform/mail-action-target'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
 import {
   beginNewMail,
@@ -45,6 +48,7 @@ import { focusWindow, onWindowClosed, openCheckWindow, openEditorWindow } from '
 import { applyWorkMode } from '../platform/work-mode'
 import { decideDeliveryFormat } from './delivery-format'
 import { EditorRegistry } from './editor-registry'
+import { decideMailAction } from './mail-action-decision'
 import { findingsInMail, SendQuestions } from './send-check'
 import { takeOverCompose } from './take-over'
 
@@ -159,8 +163,13 @@ const refreshMailActions = () => {
 }
 onStoredMailActionsChanged(refreshMailActions)
 refreshMailActions()
-onMailActionClicked((id, windowId) => {
+onMailActionClicked((id, windowId, sources) => {
   console.info('[Mail-Editor] Quick Action angeklickt', id, windowId)
+  return decideMailAction(id, sources, {
+    loadActions: async () => parseMailActions(await loadStoredMailActions()),
+    findTarget: findTargetFolder,
+    refusalText,
+  })
 })
 onWindowClosed((windowId) => {
   questions.windowClosed(windowId)
