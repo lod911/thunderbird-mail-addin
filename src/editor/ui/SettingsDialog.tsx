@@ -7,6 +7,7 @@
 // Add-on-Verwaltung öffnet; darum kennt er vom Editor nur, was `SettingsHost` nennt.
 import { createContext } from 'preact'
 import { useContext, useMemo, useRef, useState } from 'preact/hooks'
+import { exportReport, importReport } from '../../core/mail-actions/transfer-report'
 import { describeSettings, withSetting } from '../../core/settings/describe'
 import { exportSettings, importSettings, type Settings } from '../../core/settings/settings'
 import { LINUS_MAIL_ID, SETTINGS_GROUP } from '../../core/settings/siblings'
@@ -20,7 +21,11 @@ import { useDraggable } from './drag-dialog'
 
 export type SettingsServices = Pick<
   AppServices,
-  'siblingSettings' | 'quickActions' | 'openLink' | 'loadPublishedChangelog'
+  | 'siblingSettings'
+  | 'quickActions'
+  | 'quickActionsTransfer'
+  | 'openLink'
+  | 'loadPublishedChangelog'
 >
 
 /** Was der Dialog braucht: im Editor die App selbst, im Tab «Einstellungen» die Seite */
@@ -47,6 +52,15 @@ function useHost(): SettingsHost {
   return app
 }
 
+function saveAsFile(text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'linus-editor-einstellungen.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 /** Abschnitt «Übertragen»: Einstellungen als Datei oder Text auf einen anderen Computer bringen */
 function TransferSection() {
   const app = useHost()
@@ -54,45 +68,52 @@ function TransferSection() {
   const [pasted, setPasted] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const importText = (text: string) => {
+  const transfer = app.services.quickActionsTransfer
+
+  const importText = async (text: string) => {
+    setStatus('')
     const imported = importSettings(text)
     if (!imported) {
       setStatus('Das ist keine Einstellungs-Datei des Linus-Editors.')
       return
     }
-    app.changeSettings(imported)
+    app.changeSettings(imported.settings)
     setPasted('')
-    setStatus('Einstellungen übernommen.')
+    if (!transfer || imported.quickActions === undefined) {
+      setStatus('Einstellungen übernommen.')
+      return
+    }
+    setStatus(importReport(await transfer.importAll(imported.quickActions).catch(() => null)))
+  }
+
+  /** `done`: die Meldung, wenn nichts fehlt */
+  const exportTo = async (write: (text: string) => void | Promise<void>, done: string) => {
+    setStatus('')
+    const exported = transfer
+      ? await transfer.exportAll().catch(() => null)
+      : { entries: undefined, leftOut: [] }
+    await write(exportSettings(app.settings, exported?.entries))
+    setStatus(exportReport(done, exported))
   }
 
   return (
     <div class="settings" data-section="transfer">
       <h2>Auf einen anderen Computer übertragen</h2>
       <p class="hint">
-        Enthält alle Einstellungen, Farben und Hausstile – keine Mails und keine Adressen.
+        Enthält alle Einstellungen, Farben und Hausstile, dazu die Quick Actions mit Name, Farbe,
+        Zielordner und der Mail-Adresse des Kontos. Mails sind nicht dabei.
       </p>
       <div class="choices">
-        <button
-          type="button"
-          onClick={() => {
-            const url = URL.createObjectURL(
-              new Blob([exportSettings(app.settings)], { type: 'application/json' }),
-            )
-            const link = document.createElement('a')
-            link.href = url
-            link.download = 'linus-editor-einstellungen.json'
-            link.click()
-            setTimeout(() => URL.revokeObjectURL(url), 60_000)
-          }}
-        >
+        <button type="button" onClick={() => exportTo(saveAsFile, '')}>
           Als Datei speichern
         </button>
         <button
           type="button"
           onClick={() =>
-            navigator.clipboard
-              .writeText(exportSettings(app.settings))
-              .then(() => setStatus('In die Zwischenablage kopiert.'))
+            exportTo(
+              (text) => navigator.clipboard.writeText(text),
+              'In die Zwischenablage kopiert.',
+            )
           }
         >
           Kopieren
@@ -108,7 +129,7 @@ function TransferSection() {
           onChange={async (event) => {
             const input = event.currentTarget
             const file = input.files?.[0]
-            if (file) importText(await file.text())
+            if (file) await importText(await file.text())
             input.value = ''
           }}
         />

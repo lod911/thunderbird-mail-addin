@@ -6,6 +6,7 @@ import { type CheckFinding, findingsToAsk } from '../core/content/send-check'
 import type { DraftSnapshot } from '../core/content/snapshots'
 import { findProblems, fixProblems, type HtmlFinding } from '../core/html/findings'
 import type { Rect } from '../core/images/recipe'
+import type { QuickActionsTransfer } from '../core/mail-actions/transfer'
 import { type Settings, withRecent } from '../core/settings/settings'
 import type { SiblingSettings } from '../core/settings/siblings'
 import { Editor } from '../editor-module/editor'
@@ -180,6 +181,8 @@ export interface AppServices {
   }
   /** Quick Actions für die Einstellungen; ohne sie fehlt der Eintrag */
   quickActions?: QuickActionsAccess
+  /** Quick Actions für «Übertragen»; ohne sie gehen nur die Einstellungen mit */
+  quickActionsTransfer?: QuickActionsTransfer
   /** Quick Actions im Befehlsmenü, für die Mails, die im Hauptfenster markiert sind */
   quickActionCommands?: QuickActionCommandsAccess
   /** Meldet jede Änderung; sichert den Zwischenstand */

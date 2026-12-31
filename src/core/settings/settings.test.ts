@@ -56,7 +56,25 @@ describe('Einstellungen', () => {
       recentColors: ['#112233'],
     })
     expect(settings.customLayouts[0]).toEqual(layout)
-    expect(importSettings(exportSettings(settings))).toEqual(settings)
+    // Ohne Quick Actions, wie in Dateien älterer Versionen
+    expect(importSettings(exportSettings(settings))).toEqual({ settings })
+  })
+
+  it('trägt die Quick Actions in der Datei, aber nie in den Einstellungen', () => {
+    const quickActions = [
+      { name: 'Archiv', color: '#1f6feb', address: 'anna@example.com', folderPath: '/Archiv' },
+    ]
+    const text = exportSettings(DEFAULT_SETTINGS, quickActions)
+    // Ältere Versionen lesen nur Dateien mit dieser Nummer
+    expect(JSON.parse(text)).toEqual({ ...DEFAULT_SETTINGS, schemaVersion: 1, quickActions })
+    expect(importSettings(text)).toEqual({ settings: DEFAULT_SETTINGS, quickActions })
+  })
+
+  it('gibt weiter, was statt der Quick Actions in der Datei steht', () => {
+    expect(importSettings('{"schemaVersion": 1, "quickActions": null}')).toEqual({
+      settings: DEFAULT_SETTINGS,
+      quickActions: null,
+    })
   })
 
   it('lehnt fremde Dateien ab', () => {

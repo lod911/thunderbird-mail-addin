@@ -2,7 +2,7 @@
 import { render } from 'preact'
 import { parseSettings } from '../core/settings/settings'
 import { loadPublishedChangelog } from '../platform/published-changelog'
-import { quickActionsAccess } from '../platform/quick-actions'
+import { quickActionsAccess, quickActionsTransfer } from '../platform/quick-actions'
 import { getAddonVersion } from '../platform/runtime'
 import { closeTab, hideAddressBar } from '../platform/settings-tab'
 import {
@@ -49,6 +49,7 @@ if (root) {
       about: loadSiblingAbout,
     },
     quickActions: quickActionsAccess,
+    quickActionsTransfer,
     openLink: (url) => void openLink(url).catch(report('Link konnte nicht geöffnet werden')),
     loadPublishedChangelog,
     close: () => void closeTab().catch(report('Tab konnte nicht geschlossen werden')),

@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import pkg from '../../../package.json'
 import { closeApp, fakeServices, nextFrame, openApp } from '../../../tests/support/app'
+import type {
+  ExportedActions,
+  ImportedActions,
+  QuickActionsTransfer,
+  TransferredAction,
+} from '../../core/mail-actions/transfer'
 import { DEFAULT_SETTINGS, exportSettings } from '../../core/settings/settings'
 import type { SiblingField, SiblingSettings } from '../../core/settings/siblings'
 import type { LinusAbout } from '../../linus-common/about'
@@ -56,6 +62,7 @@ interface Options {
   answer?: SiblingSettings | null
   /** Was die anderen Add-ins unter «Über» von sich sagen, je Kennung */
   abouts?: Record<string, LinusAbout>
+  quickActionsTransfer?: QuickActionsTransfer
 }
 
 async function open({
@@ -64,6 +71,7 @@ async function open({
   groups = [],
   answer = null,
   abouts = {},
+  quickActionsTransfer,
 }: Options = {}) {
   // Breit genug für Seitenleiste und Inhalt nebeneinander; schmaler stehen sie übereinander
   await page.viewport(1100, 760)
@@ -76,6 +84,7 @@ async function open({
     ...fakeServices(),
     loadPublishedChangelog: vi.fn(published ?? (async () => [])),
     siblingSettings,
+    ...(quickActionsTransfer && { quickActionsTransfer }),
   }
   const opened = await openApp(undefined, { version, services })
   opened.app.run('view.settings')
@@ -228,6 +237,198 @@ describe('Abschnitt «Übertragen»', () => {
     await vi.waitFor(() => expect(status()).toBe('In die Zwischenablage kopiert.'))
 
     expect(writeText).toHaveBeenCalledWith(exportSettings(app.settings))
+  })
+})
+
+describe('Abschnitt «Übertragen» mit Quick Actions', () => {
+  const ARCHIVE: TransferredAction = {
+    name: 'Archiv',
+    color: '#1f6feb',
+    address: 'anna@example.com',
+    folderPath: '/Archiv',
+  }
+  const NOTHING: ImportedActions = {
+    added: 0,
+    replaced: 0,
+    leftOut: [],
+    tooMany: 0,
+    isUnreadable: false,
+  }
+
+  async function openTransfer({
+    exported = async () => ({ entries: [ARCHIVE], leftOut: [] }),
+    imported = async () => NOTHING,
+  }: {
+    exported?: () => Promise<ExportedActions>
+    imported?: () => Promise<ImportedActions>
+  } = {}) {
+    const quickActionsTransfer = {
+      exportAll: vi.fn(exported),
+      importAll: vi.fn((_file: unknown) => imported()),
+    }
+    const opened = await open({ quickActionsTransfer })
+    await opened.show('Übertragen')
+    const paste = async (text: string) => {
+      await userEvent.fill(opened.field('Oder kopierten Text einfügen'), text)
+      await userEvent.click(opened.button('Einstellungen übernehmen'))
+    }
+    return { ...opened, ...quickActionsTransfer, paste }
+  }
+  /** Was der Klick auf «Als Datei speichern» in die Datei schreibt */
+  function catchFile() {
+    const files: Blob[] = []
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => {
+      files.push(file as Blob)
+      return 'blob:test'
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    return files
+  }
+
+  it('sagt, was die Datei enthält', async () => {
+    const { panel } = await openTransfer()
+    expect(panel().querySelector('.hint')?.textContent).toBe(
+      'Enthält alle Einstellungen, Farben und Hausstile, dazu die Quick Actions mit Name, ' +
+        'Farbe, Zielordner und der Mail-Adresse des Kontos. Mails sind nicht dabei.',
+    )
+  })
+
+  it('legt sie in die Datei und in die Zwischenablage', async () => {
+    const { app, button, status } = await openTransfer()
+    const files = catchFile()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const expected = exportSettings(app.settings, [ARCHIVE])
+
+    await userEvent.click(button('Als Datei speichern'))
+    await vi.waitFor(() => expect(files).toHaveLength(1))
+    expect(await files[0]?.text()).toBe(expected)
+    expect(status()).toBeUndefined()
+
+    await userEvent.click(button('Kopieren'))
+    await vi.waitFor(() => expect(status()).toBe('In die Zwischenablage kopiert.'))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expected)
+  })
+
+  it('nennt, was in der Datei fehlt', async () => {
+    const { button, status } = await openTransfer({
+      exported: async () => ({
+        entries: [],
+        leftOut: [{ label: '«Alt»', reason: 'accountGone' }],
+      }),
+    })
+    catchFile()
+    await userEvent.click(button('Als Datei speichern'))
+    await vi.waitFor(() =>
+      expect(status()).toBe('Weggelassen: 1 Quick Action. Konto gelöscht: «Alt».'),
+    )
+  })
+
+  it('speichert die Einstellungen auch, wenn sich die Quick Actions nicht lesen lassen', async () => {
+    const { app, button, status } = await openTransfer({
+      exported: () => Promise.reject(new Error('Konto antwortet nicht')),
+    })
+    const files = catchFile()
+    await userEvent.click(button('Als Datei speichern'))
+    await vi.waitFor(() =>
+      expect(status()).toBe('Die Quick Actions fehlen: Sie liessen sich nicht lesen.'),
+    )
+    // Ohne den Schlüssel: Beim Einlesen gilt die Datei wie eine ohne Quick Actions
+    expect(await files[0]?.text()).toBe(exportSettings(app.settings))
+  })
+
+  it('liest sie ein und nennt, wofür es kein Konto gibt', async () => {
+    const { app, importAll, paste, status } = await openTransfer({
+      imported: async () => ({
+        ...NOTHING,
+        added: 1,
+        leftOut: [{ label: '«Fremd»', reason: 'accountMissing', detail: 'fremd@example.com' }],
+      }),
+    })
+    await paste(exportSettings({ ...DEFAULT_SETTINGS, font: 'Verdana' }, [ARCHIVE]))
+
+    await vi.waitFor(() =>
+      expect(status()).toBe(
+        'Einstellungen übernommen, dazu 1 Quick Action. ' +
+          'Neue Knöpfe ziehst du über «Anpassen…» in die oberste Leiste. ' +
+          'Weggelassen: 1 Quick Action. ' +
+          'Kein Konto mit dieser Adresse: «Fremd» (fremd@example.com).',
+      ),
+    )
+    expect(importAll).toHaveBeenCalledExactlyOnceWith([ARCHIVE])
+    expect(app.settings.font).toBe('Verdana')
+    expect(app.settings).not.toHaveProperty('quickActions')
+  })
+
+  it('liest auch eine gewählte Datei, eine kaputte ändert nichts', async () => {
+    const { app, importAll, panel, status } = await openTransfer({
+      imported: async () => ({ ...NOTHING, replaced: 1 }),
+    })
+    const choose = (text: string) =>
+      userEvent.upload(
+        panel().querySelector('input[type="file"]') as HTMLInputElement,
+        new File([text], 'einstellungen.json', { type: 'application/json' }),
+      )
+    const text = exportSettings({ ...DEFAULT_SETTINGS, font: 'Verdana' }, [ARCHIVE])
+
+    await choose(text.slice(0, -5))
+    await vi.waitFor(() =>
+      expect(status()).toBe('Das ist keine Einstellungs-Datei des Linus-Editors.'),
+    )
+    expect(app.settings.font).toBe(DEFAULT_SETTINGS.font)
+    expect(importAll).not.toHaveBeenCalled()
+
+    await choose(text)
+    await vi.waitFor(() => expect(status()).toBe('Einstellungen übernommen, dazu 1 Quick Action.'))
+    expect(app.settings.font).toBe('Verdana')
+    expect(importAll).toHaveBeenCalledExactlyOnceWith([ARCHIVE])
+  })
+
+  it('liest eine ältere Datei ohne Quick Actions und lässt die vorhandenen in Ruhe', async () => {
+    const { app, importAll, paste, status } = await openTransfer()
+    await paste(exportSettings({ ...DEFAULT_SETTINGS, font: 'Verdana' }))
+    await vi.waitFor(() => expect(status()).toBe('Einstellungen übernommen.'))
+    expect(app.settings.font).toBe('Verdana')
+    expect(importAll).not.toHaveBeenCalled()
+  })
+
+  it('lässt bei einer fremden Datei auch die Quick Actions in Ruhe', async () => {
+    const { importAll, paste, status } = await openTransfer()
+    await paste(JSON.stringify({ schemaVersion: 99, quickActions: [ARCHIVE] }))
+    await vi.waitFor(() =>
+      expect(status()).toBe('Das ist keine Einstellungs-Datei des Linus-Editors.'),
+    )
+    expect(importAll).not.toHaveBeenCalled()
+  })
+
+  it('übernimmt die Einstellungen auch, wenn sich die Quick Actions nicht speichern lassen', async () => {
+    const { app, paste, status } = await openTransfer({
+      imported: () => Promise.reject(new Error('Speicher voll')),
+    })
+    await paste(exportSettings({ ...DEFAULT_SETTINGS, font: 'Verdana' }, [ARCHIVE]))
+    await vi.waitFor(() =>
+      expect(status()).toBe(
+        'Einstellungen übernommen, aber die Quick Actions nicht. Versuche es nochmals.',
+      ),
+    )
+    expect(app.settings.font).toBe('Verdana')
+  })
+
+  it('zeigt beim zweiten Mal keine Meldung vom ersten, solange es noch einliest', async () => {
+    let finish = () => {}
+    const { paste, status } = await openTransfer({
+      imported: () => new Promise((resolve) => (finish = () => resolve(NOTHING))),
+    })
+    const text = exportSettings(DEFAULT_SETTINGS, [ARCHIVE])
+    await paste(text)
+    await nextFrame()
+    finish()
+    await vi.waitFor(() => expect(status()).toBe('Einstellungen übernommen.'))
+
+    await paste(text)
+    await nextFrame()
+    expect(status()).toBeUndefined()
+    finish()
+    await vi.waitFor(() => expect(status()).toBe('Einstellungen übernommen.'))
   })
 })
 

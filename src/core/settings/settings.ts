@@ -1,6 +1,7 @@
 import { FONTS } from '../../editor-module/format/styles'
 import type { BorderLine } from '../../editor-module/table/cell-style'
 import type { TableLayout } from '../../editor-module/table/layouts'
+import type { TransferredAction } from '../mail-actions/transfer'
 
 export const SETTINGS_VERSION = 1
 
@@ -162,14 +163,25 @@ function parseLayout(value: unknown): TableLayout | null {
   }
 }
 
-/** Inhalt der Export-Datei. */
-export const exportSettings = (settings: Settings): string => JSON.stringify(settings, null, 2)
+/** Inhalt der Export-Datei; ohne Angabe fehlen darin die Quick Actions. */
+export const exportSettings = (
+  settings: Settings,
+  quickActions?: readonly TransferredAction[],
+): string => JSON.stringify({ ...settings, quickActions }, null, 2)
+
+export interface ImportedSettings {
+  settings: Settings
+  /** Ungeprüft (Prüfung: `importMailActions`); fehlt in Dateien älterer Versionen */
+  quickActions?: unknown
+}
 
 /** Liest eine Export-Datei; null, wenn es keine ist. */
-export function importSettings(text: string): Settings | null {
+export function importSettings(text: string): ImportedSettings | null {
   try {
     const data: unknown = JSON.parse(text)
-    return isRecord(data) && data.schemaVersion === SETTINGS_VERSION ? parseSettings(data) : null
+    if (!isRecord(data) || data.schemaVersion !== SETTINGS_VERSION) return null
+    const { quickActions } = data
+    return { settings: parseSettings(data), ...(quickActions !== undefined && { quickActions }) }
   } catch {
     return null
   }

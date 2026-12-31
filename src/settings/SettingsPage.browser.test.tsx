@@ -48,6 +48,16 @@ async function show(initial: Settings = DEFAULT_SETTINGS) {
       })),
       change: vi.fn(async () => null),
     },
+    quickActionsTransfer: {
+      exportAll: vi.fn(async () => ({ entries: [], leftOut: [] })),
+      importAll: vi.fn(async (_file: unknown) => ({
+        added: 0,
+        replaced: 1,
+        leftOut: [],
+        tooMany: 0,
+        isUnreadable: false,
+      })),
+    },
     openLink: vi.fn(),
     loadPublishedChangelog: vi.fn(async () => []),
     close: vi.fn(),
@@ -126,14 +136,21 @@ describe('Tab «Einstellungen» (Schraubenschlüssel der Add-on-Verwaltung)', ()
     await userEvent.click($('#settings-tab-transfer') as Element)
     await settled()
     const field = $<HTMLInputElement>('[data-section="transfer"] input[type="text"]')
-    await userEvent.fill(field as Element, exportSettings({ ...DEFAULT_SETTINGS, workMode: other }))
+    const quickActions = [
+      { name: 'Archiv', color: '#1f6feb', address: 'anna@example.com', folderPath: '/Archiv' },
+    ]
+    const text = exportSettings({ ...DEFAULT_SETTINGS, workMode: other }, quickActions)
+    await userEvent.fill(field as Element, text)
     const take = $$('[data-section="transfer"] button').find(
       (button) => button.textContent === 'Einstellungen übernehmen',
     )
     await userEvent.click(take as Element)
     expect(services.save).toHaveBeenCalledExactlyOnceWith({ ...DEFAULT_SETTINGS, workMode: other })
-    expect($('[data-section="transfer"] [role="status"]')?.textContent).toBe(
-      'Einstellungen übernommen.',
+    expect(services.quickActionsTransfer.importAll).toHaveBeenCalledExactlyOnceWith(quickActions)
+    await vi.waitFor(() =>
+      expect($('[data-section="transfer"] [role="status"]')?.textContent).toBe(
+        'Einstellungen übernommen, dazu 1 Quick Action.',
+      ),
     )
   })
 

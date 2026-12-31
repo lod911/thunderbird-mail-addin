@@ -37,14 +37,17 @@ const OFFICE = {
         subFolders: [folder('/INBOX/K&APw-ndigungen', 'Kündigungen')],
       }),
       folder('/Gesucht', 'Gesucht', { isVirtual: true }),
-      folder('/Outbox', 'Postausgang', { specialUse: ['outbox'] }),
+      folder('/Outbox', 'Postausgang', {
+        specialUse: ['outbox'],
+        subFolders: [folder('/Outbox/Darunter', 'Darunter')],
+      }),
       folder('/Nur lesen', 'Nur lesen'),
     ],
   }),
 }
 const LOCAL = {
   id: 'account2',
-  type: 'none',
+  type: 'local',
   name: 'Lokale Ordner',
   identities: [],
   rootFolder: folder('/', 'Lokale Ordner'),
@@ -62,6 +65,7 @@ const ACTION: MailAction = {
 let stored: unknown
 let events: Record<string, ReturnType<typeof event>>
 let access: typeof import('./quick-actions').quickActionsAccess
+let transfer: typeof import('./quick-actions').quickActionsTransfer
 
 const on = (name: string) => {
   events[name] ??= event()
@@ -102,7 +106,9 @@ beforeEach(async () => {
     },
   })
   vi.resetModules()
-  access = (await import('./quick-actions')).quickActionsAccess
+  const loaded = await import('./quick-actions')
+  access = loaded.quickActionsAccess
+  transfer = loaded.quickActionsTransfer
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -192,6 +198,71 @@ describe('Ändern', () => {
     const answers = await Promise.all([add({ name: 'Neu' }), add({ name: 'neu' })])
     expect(answers.map((answer) => answer?.problem)).toEqual([undefined, 'nameTaken'])
     expect(stored).toHaveLength(1)
+  })
+})
+
+describe('Auf einen anderen Computer übertragen', () => {
+  const [{ email: address }, { email: secondAddress }] = OFFICE.identities as [
+    { email: string },
+    { email: string },
+  ]
+  const { name, color, folderPath } = ACTION
+  const ENTRY = { name, color, folderPath, address }
+
+  it('gibt den gespeicherten Stand mit der Hauptadresse des Kontos hinaus', async () => {
+    stored = [
+      ACTION,
+      { ...ACTION, id: 'a2', accountId: LOCAL.id },
+      { ...ACTION, id: 'a3', accountId: 'weg' },
+    ]
+    expect(await transfer.exportAll()).toEqual({
+      entries: [ENTRY, { name, color, folderPath, localFolders: true }],
+      leftOut: [{ label: '«Kündigungen»', reason: 'accountGone' }],
+    })
+  })
+
+  it('ergänzt beim Einlesen; bei gleichem Namen bleiben Kennung und Platz', async () => {
+    stored = [
+      { ...ACTION, folderPath: '/Weg' },
+      { ...ACTION, id: 'a2', name: 'Andere' },
+    ]
+    const answer = await transfer.importAll([
+      { ...ENTRY, color: '#cf222e' },
+      { ...ENTRY, name: 'Zweite', address: secondAddress.toUpperCase() },
+      { name, color, folderPath: '/Weg', localFolders: true },
+    ])
+    expect(answer).toEqual({
+      added: 2,
+      replaced: 1,
+      leftOut: [],
+      tooMany: 0,
+      isUnreadable: false,
+    })
+    const newId = expect.stringMatching(/^[\w-]+$/)
+    expect(stored).toEqual([
+      { ...ACTION, color: '#cf222e' },
+      { ...ACTION, id: 'a2', name: 'Andere' },
+      { ...ACTION, id: newId, name: 'Zweite' },
+      { ...ACTION, id: newId, accountId: LOCAL.id, folderPath: '/Weg' },
+    ])
+  })
+
+  it('legt nie eine an, die Mails in Postausgang oder Suchordner brächte', async () => {
+    const file = ['/Outbox', '/Outbox/Darunter', '/Gesucht'].map((path) => ({
+      ...ENTRY,
+      folderPath: path,
+    }))
+    const answer = await transfer.importAll(file)
+    expect(answer.leftOut.map(({ reason }) => reason)).toEqual(file.map(() => 'folderBlocked'))
+    expect(stored).toBeUndefined()
+  })
+
+  it('verliert nichts, wenn gleichzeitig ein anderes Fenster eine anlegt', async () => {
+    await Promise.all([add({ name: 'Neu' }), transfer.importAll([ENTRY])])
+    expect((stored as MailAction[]).map((action) => action.name).sort()).toEqual([
+      'Kündigungen',
+      'Neu',
+    ])
   })
 })
 
