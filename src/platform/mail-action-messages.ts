@@ -10,8 +10,9 @@ const REASON_KEYS: Record<BlockReason, string> = {
   otherAccount: 'mailActionOtherAccount',
   alreadyThere: 'mailActionAlreadyThere',
   sourceReadOnly: 'mailActionSourceReadOnly',
+  moving: 'mailActionStillMoving',
 }
 
-/** Was unten im Hauptfenster steht, wenn eine Quick Action nichts tun darf */
+/** Warum eine Quick Action nichts tun darf: am grauen Knopf und nach einem Klick derselbe Text */
 export const refusalText = (reason: BlockReason, { name }: Pick<MailAction, 'name'>): string =>
   getMessage(REASON_KEYS[reason], [name])

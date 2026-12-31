@@ -8,6 +8,13 @@ export interface MailSource {
   isRemovable: boolean
 }
 
+/** Was in einem Hauptfenster gewählt ist */
+export interface MailSelection {
+  sources: MailSource[]
+  /** Dort läuft ein Verschieben, oder eine der gewählten Mails ist schon unterwegs. */
+  isMoving: boolean
+}
+
 export interface TargetFolder {
   canAddMessages: boolean
 }
@@ -15,6 +22,7 @@ export interface TargetFolder {
 export type BlockReason =
   | 'folderMissing'
   | 'folderReadOnly'
+  | 'moving'
   | 'nothingSelected'
   | 'severalAccounts'
   | 'otherAccount'
@@ -24,11 +32,12 @@ export type BlockReason =
 /** Warum eine Quick Action jetzt nichts tun darf. Sie verschiebt alle gewählten Mails oder keine. */
 export function blockReasonOf(
   { accountId, folderPath }: Pick<MailAction, 'accountId' | 'folderPath'>,
-  sources: MailSource[],
+  { sources, isMoving }: MailSelection,
   target: TargetFolder | null,
 ): BlockReason | null {
   if (!target) return 'folderMissing'
   if (!target.canAddMessages) return 'folderReadOnly'
+  if (isMoving) return 'moving'
   if (sources.length === 0) return 'nothingSelected'
   if (new Set(sources.map((source) => source.accountId)).size > 1) return 'severalAccounts'
   if (sources.some((source) => source.accountId !== accountId)) return 'otherAccount'

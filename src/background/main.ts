@@ -21,7 +21,12 @@ import {
   showHiddenCompose,
 } from '../platform/compose-visibility'
 import { getMessage } from '../platform/i18n'
-import { onMailActionClicked, setMailActionButtons } from '../platform/mail-action-buttons'
+import {
+  onMailActionClicked,
+  onMailSelectionChanged,
+  recheckMailActionButtons,
+  setMailActionButtons,
+} from '../platform/mail-action-buttons'
 import { refusalText } from '../platform/mail-action-messages'
 import { findTargetFolder } from '../platform/mail-action-target'
 import { createMenus, onOpenEditorMenu } from '../platform/menus'
@@ -48,7 +53,7 @@ import { focusWindow, onWindowClosed, openCheckWindow, openEditorWindow } from '
 import { applyWorkMode } from '../platform/work-mode'
 import { decideDeliveryFormat } from './delivery-format'
 import { EditorRegistry } from './editor-registry'
-import { decideMailAction } from './mail-action-decision'
+import { decideMailAction, mailActionRefusals } from './mail-action-decision'
 import { findingsInMail, SendQuestions } from './send-check'
 import { takeOverCompose } from './take-over'
 
@@ -156,21 +161,26 @@ const menusReady = createMenus(getMessage('openEditorMenu'), EDITOR_MENU)
   .catch(report('Arbeitsweise konnte nicht gesetzt werden'))
 watchThunderbirdMenus(menusReady)
 hostSendCheck(questions)
-const refreshMailActions = () => {
+const refreshMailActions = () =>
   loadStoredMailActions()
     .then(setMailActionButtons)
     .catch(report('Quick Actions konnten nicht in die Symbolleiste gesetzt werden'))
-}
-onStoredMailActionsChanged(refreshMailActions)
+onStoredMailActionsChanged(() => {
+  refreshMailActions()
+    .then(recheckMailActionButtons)
+    .catch(report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'))
+})
 refreshMailActions()
+const mailActionOps = {
+  loadActions: async () => parseMailActions(await loadStoredMailActions()),
+  findTarget: findTargetFolder,
+  refusalText,
+}
 onMailActionClicked((id, windowId, sources) => {
   console.info('[Mail-Editor] Quick Action angeklickt', id, windowId)
-  return decideMailAction(id, sources, {
-    loadActions: async () => parseMailActions(await loadStoredMailActions()),
-    findTarget: findTargetFolder,
-    refusalText,
-  })
+  return decideMailAction(id, sources, mailActionOps)
 })
+onMailSelectionChanged((selection) => mailActionRefusals(selection, mailActionOps))
 onWindowClosed((windowId) => {
   questions.windowClosed(windowId)
   closeComposeOf(windowId).catch((error: unknown) => {

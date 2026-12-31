@@ -168,6 +168,7 @@ describe('Klick auf eine Quick Action', () => {
     await target('Wechsel-Ziel')
     await list.open('Wechsel')
     await list.select(['W1'])
+    await list.untilFree()
     await list.stopBackground()
 
     await list.pressAndThen('pane.threadTree.selectedIndices = [2];')
@@ -200,7 +201,7 @@ describe('Klick auf eine Quick Action', () => {
 
     await list.press()
     await list.select(['L2'])
-    await list.press()
+    await list.pressOutdated()
     await list.releaseMoves()
 
     await expect.poll(() => list.contents('Langsam-Ziel'), POLL).toEqual(['L1'])
@@ -221,11 +222,11 @@ describe('Klick auf eine Quick Action', () => {
     await list.holdMoves()
 
     await list.press()
-    await list.press({ windowIndex: 1 })
+    await list.pressOutdated(1)
 
     await expect
       .poll(() => list.notices(1), POLL)
-      .toEqual(['«Archiv» geht nicht: Mindestens eine der markierten Mails wird schon verschoben.'])
+      .toEqual(['«Archiv» geht nicht: Es werden gerade Mails verschoben.'])
     await list.releaseMoves()
     await expect.poll(() => list.contents('Vergeben-Ziel'), POLL).toEqual(['T1'])
     await expectNoFurtherMove('Vergeben', unread('T2', 'T3'))
@@ -253,10 +254,10 @@ describe('Klick auf eine Quick Action', () => {
       ])
     await list.giveUpAfter(before)
     await list.letFurtherMovesPass()
-    await list.press()
+    await list.pressOutdated()
     await expect
       .poll(() => list.notices(), POLL)
-      .toEqual(['«Archiv» geht nicht: Mindestens eine der markierten Mails wird schon verschoben.'])
+      .toEqual(['«Archiv» geht nicht: Es werden gerade Mails verschoben.'])
 
     const stepsBefore = await list.undoSteps()
     await list.select(['H3'])
@@ -294,6 +295,7 @@ describe('Klick auf eine Quick Action', () => {
     await target('Weg-Ziel')
     await list.open('Weg')
     await list.select(['N1', 'N2'])
+    await list.untilFree()
     await list.stopBackground()
 
     await list.pressAndThen(`
@@ -333,6 +335,7 @@ describe('Klick auf eine Quick Action', () => {
     await target('Stumm-Ziel')
     await list.open('Stumm')
     await list.select(['K1'])
+    await list.untilFree()
 
     await list.withSilentBackground(async () => {
       await list.press()
@@ -353,14 +356,14 @@ describe('Klick auf eine Quick Action', () => {
     await list.open('Gesperrt')
     await list.select(['G1'])
 
-    await list.press()
+    await list.pressOutdated()
     await expect
       .poll(() => list.notices(), POLL)
       .toEqual(['«Archiv» geht nicht: Den Zielordner gibt es nicht mehr.'])
 
     await target('Gesperrt-Ziel')
     await list.select([])
-    await list.press()
+    await list.pressOutdated()
     await expect
       .poll(() => list.notices(), POLL)
       .toEqual(['«Archiv» geht nicht: Es ist keine Mail markiert.'])
@@ -379,7 +382,7 @@ describe('Klick auf eine Quick Action', () => {
     await list.open('Fremd', { account: LOCAL_FOLDERS })
     await list.select(['F1'])
 
-    await list.press()
+    await list.pressOutdated()
 
     await expect
       .poll(() => list.notices(), POLL)

@@ -20,6 +20,7 @@ describe('Absage einer Quick Action', () => {
     ['otherAccount', 'anderen Konto'],
     ['alreadyThere', 'schon im Zielordner'],
     ['sourceReadOnly', 'Aus diesem Ordner'],
+    ['moving', 'werden gerade Mails verschoben'],
   ] as const)('nennt bei «%s» die Quick Action und den Grund', (reason, text) => {
     expect(refusalText(reason, { name: 'Archiv' })).toContain(text)
     expect(refusalText(reason, { name: 'Archiv' })).toContain('«Archiv»')

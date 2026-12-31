@@ -24,21 +24,47 @@
         ]
       },
       {
-        "name": "lockButtons",
+        "name": "recheckButtons",
         "type": "function",
         "async": true,
-        "description": "Sperrt Knöpfe in einem Hauptfenster: Kennung und Grund, der im Tooltip steht. Wer fehlt, ist dort wieder frei.",
-        "parameters": [
-          { "name": "windowId", "type": "integer" },
-          {
-            "name": "reasons",
-            "type": "object",
-            "additionalProperties": { "type": "string" }
-          }
-        ]
+        "description": "Vergisst die gemerkten Antworten von onSelectionChanged und fragt für jedes Hauptfenster neu, welche Knöpfe grau sind.",
+        "parameters": []
+      },
+      {
+        "name": "getRefusals",
+        "type": "function",
+        "async": true,
+        "description": "Je Knopf (Kennung) der Text, warum er in diesem Hauptfenster jetzt nichts tun kann, oder null.",
+        "parameters": [{ "name": "windowId", "type": "integer" }]
       }
     ],
     "events": [
+      {
+        "name": "onSelectionChanged",
+        "type": "function",
+        "description": "In einem Hauptfenster sind Mails anderer Ordner markiert, oder ein Verschieben beginnt oder endet. Der Zuhörer antwortet je Knopf (Kennung) mit dem Text, warum er grau sein soll, oder mit null. Dieselbe Frage kommt erst wieder, wenn sich Ordner oder Knöpfe ändern.",
+        "parameters": [
+          {
+            "name": "selection",
+            "type": "object",
+            "properties": {
+              "isMoving": { "type": "boolean" },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": { "type": "string" },
+                    "folderPath": { "type": "string" },
+                    "isRemovable": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "returns": { "type": "object", "additionalProperties": { "type": "any" } }
+      },
       {
         "name": "onClicked",
         "type": "function",

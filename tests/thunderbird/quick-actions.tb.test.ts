@@ -51,13 +51,22 @@ const RGB: Record<string, string> = {
   '#cf222e': 'rgb(207, 34, 46)',
   '#0969da': 'rgb(9, 105, 218)',
 }
-const buttonOf = ({ name, color }: MailAction): ToolbarButton => ({
+const freeButtonOf = ({ name, color }: MailAction): ToolbarButton => ({
   name,
   title: name,
   color: RGB[color] ?? color,
   icon: expect.stringContaining('folder'),
   disabled: false,
 })
+/** Die Zielordner gibt es in diesem Profil nicht, die Knöpfe sind darum grau. */
+const buttonOf = (action: MailAction): ToolbarButton => ({
+  ...freeButtonOf(action),
+  title: `«${action.name}» geht nicht: Den Zielordner gibt es nicht mehr.`,
+  disabled: true,
+})
+/** Grau werden die Knöpfe erst, wenn das Hintergrundskript geantwortet hat. */
+const expectButtons = (expected: ToolbarButton[], windowIndex = 0) =>
+  expect.poll(() => toolbar.buttons(expected.length, windowIndex), POLL).toEqual(expected)
 
 class Toolbar extends QuickActionBar {
   /** Was der Dialog «Symbolleiste anpassen» im Bereich «E-Mail» anbietet. */
@@ -119,8 +128,11 @@ class Toolbar extends QuickActionBar {
       const win = mainWindows()[index];
       const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
       const windowId = extension.windowManager.getWrapper(win).id;
-      win.document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button').click();
+      const button = win.document.querySelector(
+        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button');
+      // Grau, weil es den Zielordner nicht gibt; hier zählt nur, was ein Klick meldet
+      button.removeAttribute('disabled');
+      button.click();
       const browser = await waitFor(() => extension.backgroundContext?.xulBrowser, 'Hintergrundskript');
       // Seine Meldungen liegen im Prozess, in dem es läuft
       const code = 'const storage = Cc["@mozilla.org/consoleAPI-storage;1"].getService(Ci.nsIConsoleAPIStorage);'
@@ -136,31 +148,6 @@ class Toolbar extends QuickActionBar {
       return { id: clickedId, isClickedWindow: clickedWindow === windowId };
       `,
       [id, windowIndex],
-    )
-  }
-
-  /** Ruft die Schnittstelle im Hintergrundskript auf; von sich aus sperrt das Add-in noch nichts. */
-  lock(windowIndex: number, reasons: Record<string, string>): Promise<void> {
-    return this.run(
-      `
-      const [index, reasons] = arguments;
-      const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
-      const windowId = extension.windowManager.getWrapper(mainWindows()[index]).id;
-      await extension.wakeupBackground();
-      const { messageManager } = extension.backgroundContext.xulBrowser;
-      const answer = new Promise((resolve) =>
-        messageManager.addMessageListener('quick-actions-locked', ({ data }) => resolve(data)));
-      // Frame-Skripte liest Thunderbird nicht als UTF-8
-      const call = JSON.stringify([windowId, reasons])
-        .replace(/[\\u0080-\\uffff]/g, (c) => '\\\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-      messageManager.loadFrameScript('data:,' + encodeURIComponent(
-        'content.wrappedJSObject.messenger.mailActions.lockButtons(...Cu.cloneInto(' + call + ', content))'
-        + '.then(() => "", String).then((error) => sendAsyncMessage("quick-actions-locked", error))',
-      ), false);
-      const error = await answer;
-      if (error) throw new Error(error);
-      `,
-      [windowIndex, reasons],
     )
   }
 
@@ -250,13 +237,13 @@ describe('Quick Actions im laufenden Thunderbird', () => {
     afterEach(() => toolbar.closeSecondWindow())
 
     it('zeigt ihn mit Ordnersymbol, Farbe und wörtlichem Namen in der Leiste', async () => {
-      expect(await toolbar.buttons(2)).toEqual([buttonOf(DONE), buttonOf(TRICKY)])
+      await expectButtons([buttonOf(DONE), buttonOf(TRICKY)])
     })
 
     it('zeigt ihn auch in einem zweiten Hauptfenster', async () => {
       await toolbar.openSecondWindow()
 
-      expect(await toolbar.buttons(2, 1)).toEqual([buttonOf(DONE), buttonOf(TRICKY)])
+      await expectButtons([buttonOf(DONE), buttonOf(TRICKY)], 1)
     })
 
     it('meldet den Klick mit Kennung und Hauptfenster, auch einem schlafenden Hintergrundskript', async () => {
@@ -274,30 +261,12 @@ describe('Quick Actions im laufenden Thunderbird', () => {
       await toolbar.save([renamed, TRICKY])
 
       for (const index of [0, 1]) {
-        await expect
-          .poll(() => toolbar.buttons(2, index), POLL)
-          .toEqual([buttonOf(renamed), buttonOf(TRICKY)])
+        await expectButtons([buttonOf(renamed), buttonOf(TRICKY)], index)
         expect((await toolbar.offered(index)).map(({ name, color }) => [name, color])).toEqual([
           ['Abgelegt', RGB['#0969da']],
           [TRICKY.name, RGB[TRICKY.color]],
         ])
       }
-    })
-
-    it('sperrt einen Knopf nur im gemeinten Hauptfenster und zeigt den Grund im Tooltip', async () => {
-      await toolbar.openSecondWindow()
-      await toolbar.buttons(2, 1)
-
-      await toolbar.lock(1, { [DONE.id]: 'Keine Mail gewählt' })
-
-      expect(await toolbar.buttons(2, 1)).toEqual([
-        { ...buttonOf(DONE), title: 'Keine Mail gewählt', disabled: true },
-        buttonOf(TRICKY),
-      ])
-      expect(await toolbar.buttons(2, 0)).toEqual([buttonOf(DONE), buttonOf(TRICKY)])
-
-      await toolbar.lock(1, {})
-      expect(await toolbar.buttons(2, 1)).toEqual([buttonOf(DONE), buttonOf(TRICKY)])
     })
 
     it('behält Platz und Knopf beim Aus- und Einschalten des Add-ins', async () => {
@@ -307,7 +276,7 @@ describe('Quick Actions im laufenden Thunderbird', () => {
       expect(await toolbar.leftovers()).toMatchObject({ templates: 0, items: 0 })
       await mail.setAddonEnabled(true)
 
-      expect(await toolbar.buttons(2)).toEqual([buttonOf(DONE), buttonOf(TRICKY)])
+      await expectButtons([buttonOf(DONE), buttonOf(TRICKY)])
       expect(await toolbar.layout()).toEqual(layout)
     })
 
@@ -317,8 +286,7 @@ describe('Quick Actions im laufenden Thunderbird', () => {
 
       await toolbar.save([TRICKY])
 
-      await expect.poll(() => toolbar.buttons(1, 0), POLL).toEqual([buttonOf(TRICKY)])
-      expect(await toolbar.buttons(1, 1)).toEqual([buttonOf(TRICKY)])
+      for (const index of [0, 1]) await expectButtons([buttonOf(TRICKY)], index)
       expect((await toolbar.offered()).map(({ id }) => id)).toEqual([TRICKY.id])
       expect(await toolbar.layout()).not.toContain(`mail-addin-action-${DONE.id}`)
     })
@@ -329,7 +297,7 @@ describe('Quick Actions im laufenden Thunderbird', () => {
       await expect
         .poll(async () => (await toolbar.offered()).map(({ id }) => id), POLL)
         .toEqual([TRICKY.id])
-      expect(await toolbar.buttons(1)).toEqual([buttonOf(TRICKY)])
+      await expectButtons([buttonOf(TRICKY)])
     })
 
     it('behält Knöpfe und Plätze, wenn der Speicher unlesbar oder leer ist', async () => {
@@ -344,7 +312,8 @@ describe('Quick Actions im laufenden Thunderbird', () => {
         // Das Hintergrundskript liest den Speicher erst nach dem Einschalten
         await new Promise((done) => setTimeout(done, 2000))
 
-        expect(await toolbar.buttons(1)).toEqual([buttonOf(DONE)])
+        // Ohne lesbare Quick Actions kennt das Add-in auch keinen Grund
+        await expectButtons([freeButtonOf(DONE)])
         expect(await toolbar.layout()).toEqual(layout)
       }
     })
@@ -358,7 +327,7 @@ describe('Quick Actions im laufenden Thunderbird', () => {
     await toolbar.uninstall('uninstall(true)')
     expect(await toolbar.leftovers()).toMatchObject({ templates: 0, items: 0 })
     await toolbar.uninstall('cancelUninstall()')
-    expect(await toolbar.buttons(1)).toEqual([buttonOf(DONE)])
+    await expectButtons([buttonOf(DONE)])
 
     await toolbar.uninstall('uninstall(true)')
     await toolbar.uninstall('uninstall()')
@@ -401,7 +370,7 @@ describe('Gesetzte Knöpfe nach Neustart und Update', () => {
     async () => {
       await start({ loadDevBuild: false, profileDir })
 
-      expect(await toolbar.buttons(2)).toEqual([buttonOf(TRICKY), buttonOf(DONE)])
+      await expectButtons([buttonOf(TRICKY), buttonOf(DONE)])
       expect(await toolbar.layout()).toEqual(layout)
       expect(await toolbar.problems()).toEqual([])
     },
@@ -414,7 +383,7 @@ describe('Gesetzte Knöpfe nach Neustart und Update', () => {
 
     await start({ loadDevBuild: false, profileDir })
 
-    expect(await toolbar.buttons(2)).toEqual([buttonOf(TRICKY), buttonOf(DONE)])
+    await expectButtons([buttonOf(TRICKY), buttonOf(DONE)])
   })
 
   it('stehen nach einem Update des Add-ins am selben Platz', async () => {
@@ -423,7 +392,7 @@ describe('Gesetzte Knöpfe nach Neustart und Update', () => {
 
     await install(file('neu'))
 
-    expect(await toolbar.buttons(2)).toEqual([buttonOf(TRICKY), buttonOf(DONE)])
+    await expectButtons([buttonOf(TRICKY), buttonOf(DONE)])
     expect(await toolbar.layout()).toEqual(layout)
   })
 })

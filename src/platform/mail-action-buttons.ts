@@ -1,9 +1,14 @@
-import type { MailSource } from '../core/mail-actions/block-reason'
+import type { MailSelection, MailSource } from '../core/mail-actions/block-reason'
 import { type MailAction, parseMailActions } from '../core/mail-actions/mail-actions'
 
 /** Zielordner, in den das Experiment die Mails verschiebt, oder der Text, warum es nichts tut */
 export type MailActionAnswer =
   { target: Pick<MailAction, 'accountId' | 'folderPath'> } | { refusal: string }
+
+/** Je Quick Action der Text, warum sie nichts tun darf, oder `null`, wenn sie frei ist */
+export type MailActionRefusals = Record<string, string | null>
+
+type SelectionListener = (selection: MailSelection) => Promise<MailActionRefusals>
 
 type ClickListener = (
   id: string,
@@ -13,7 +18,10 @@ type ClickListener = (
 
 interface MailActionsApi {
   setButtons(buttons: Pick<MailAction, 'id' | 'name' | 'color'>[]): Promise<void>
+  recheckButtons(): Promise<void>
+  getRefusals(windowId: number): Promise<MailActionRefusals>
   onClicked: { addListener(listener: ClickListener): void }
+  onSelectionChanged: { addListener(listener: SelectionListener): void }
 }
 
 // Ohne Experiment gibt es die Knöpfe nicht
@@ -38,4 +46,23 @@ export async function setMailActionButtons(stored: unknown): Promise<void> {
  */
 export function onMailActionClicked(listener: ClickListener): void {
   api()?.onClicked.addListener(listener)
+}
+
+/**
+ * Fragt, welche Knöpfe grau sein sollen, sobald in einem Hauptfenster Mails anderer Ordner markiert
+ * sind. Das Experiment merkt sich die Antworten und fragt dasselbe erst nach
+ * `recheckMailActionButtons` wieder oder wenn sich die Ordner ändern.
+ */
+export function onMailSelectionChanged(listener: SelectionListener): void {
+  api()?.onSelectionChanged.addListener(listener)
+}
+
+/** Nach jeder Änderung an den Quick Actions: Ein anderer Zielordner ändert, was grau ist. */
+export async function recheckMailActionButtons(): Promise<void> {
+  await api()?.recheckButtons()
+}
+
+/** Was die Knöpfe dieses Hauptfensters jetzt sagen, für das, was dort gerade markiert ist */
+export async function loadMailActionRefusals(windowId: number): Promise<MailActionRefusals> {
+  return (await api()?.getRefusals(windowId)) ?? {}
 }

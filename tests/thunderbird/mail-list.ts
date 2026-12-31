@@ -139,16 +139,176 @@ export class MailList extends QuickActionBar {
     )
   }
 
-  /** Klickt den Knopf, `times` Mal unmittelbar hintereinander. */
+  /** Klickt den Knopf, sobald er frei ist, `times` Mal unmittelbar hintereinander. */
   press({ windowIndex = 0, times = 1 } = {}): Promise<void> {
     return this.run(
       `
       const [id, index, times] = arguments;
       const button = await waitFor(() => mainWindows()[index].document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button'), 'Knopf');
+        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button:not([disabled])'), 'freier Knopf');
       for (let i = 0; i < times; i++) button.click();
       `,
       [ACTION_ID, windowIndex, times],
+    )
+  }
+
+  /**
+   * Klickt den grauen Knopf, als wäre er noch frei: Zwischen einer Änderung und dem Nachführen des
+   * Knopfs kann der User klicken, und dann zählt allein die Prüfung beim Klick.
+   */
+  async pressOutdated(windowIndex = 0): Promise<void> {
+    await expect
+      .poll(() => this.button(windowIndex), { timeout: 10_000 })
+      .toMatchObject({ disabled: true })
+    await this.run(
+      `
+      const [id, index] = arguments;
+      const button = mainWindows()[index].document.querySelector(
+        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button');
+      button.removeAttribute('disabled');
+      button.click();
+      button.setAttribute('disabled', '');
+      `,
+      [ACTION_ID, windowIndex],
+    )
+  }
+
+  /** Wartet, bis der Knopf für die neue Auswahl nachgeführt und frei ist. */
+  untilFree(windowIndex = 0): Promise<void> {
+    return expect
+      .poll(() => this.button(windowIndex), { timeout: 10_000 })
+      .toMatchObject({ disabled: false })
+  }
+
+  /** Zustand des Knopfs; in Laschen, deren Leiste ihn nicht zeigt, jener der Vorlage */
+  button(windowIndex = 0): Promise<{ title: string; disabled: boolean }> {
+    return this.run(
+      `
+      const [id, index] = arguments;
+      const { document } = mainWindows()[index];
+      const button = document.querySelector('#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button')
+        ?? document.getElementById(PREFIX + id + '-template').content.firstElementChild;
+      return { title: button.getAttribute('title'), disabled: button.hasAttribute('disabled') };
+      `,
+      [ACTION_ID, windowIndex],
+    )
+  }
+
+  isButtonShown(): Promise<boolean> {
+    return this.run(
+      `return shownItems(mainWindows()[0]).some((li) =>
+        li.getAttribute('item-id') === PREFIX + arguments[0] && li.getBoundingClientRect().width > 0);`,
+      [ACTION_ID],
+    )
+  }
+
+  /** Was das Hintergrundskript über die Knöpfe eines Hauptfensters erfährt */
+  refusals(windowIndex: number): Promise<Record<string, string | null>> {
+    return this.run(
+      `
+      const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
+      const windowId = extension.windowManager.getWrapper(mainWindows()[arguments[0]]).id;
+      await extension.wakeupBackground();
+      const { messageManager } = extension.backgroundContext.xulBrowser;
+      const answer = new Promise((resolve) => {
+        messageManager.addMessageListener('quick-action-refusals', function listener({ data }) {
+          messageManager.removeMessageListener('quick-action-refusals', listener);
+          resolve(data);
+        });
+      });
+      messageManager.loadFrameScript('data:,' + encodeURIComponent(
+        'content.wrappedJSObject.messenger.mailActions.getRefusals(' + windowId + ')'
+        + '.then((r) => JSON.stringify(r), (e) => JSON.stringify({ error: String(e) }))'
+        + '.then((text) => sendAsyncMessage("quick-action-refusals", text))',
+      ), false);
+      return JSON.parse(await answer);
+      `,
+      [windowIndex],
+    )
+  }
+
+  /** Öffnet die Mail in einem eigenen Tab, wie nach einem Doppelklick. */
+  openInTab(folder: string, subject: string): Promise<void> {
+    return this.run(
+      `
+      const [name, subject] = arguments;
+      const tabmail = mainWindows()[0].document.getElementById('tabmail');
+      const header = [...folderOf(name).messages].find((h) => h.mime2DecodedSubject === subject);
+      tabmail.openTab('mailMessageTab', { messageURI: header.folder.getUriForMsg(header) });
+      await waitFor(() => tabmail.currentTabInfo.mode.name === 'mailMessageTab'
+        && tabmail.currentAboutMessage?.gMessage, 'Mail im eigenen Tab');
+      await new Promise((r) => setTimeout(r, 500));
+      `,
+      [folder, subject],
+    )
+  }
+
+  openTabWithoutMails(): Promise<void> {
+    return this.run(`
+      mainWindows()[0].document.getElementById('tabmail')
+        .openTab('contentTab', { url: 'about:blank' });
+    `)
+  }
+
+  closeOtherTabs(): Promise<void> {
+    return this.run(`
+      const tabmail = mainWindows()[0].document.getElementById('tabmail');
+      tabmail.closeOtherTabs(tabmail.tabInfo[0]);
+      await waitFor(() => tabmail.currentTabInfo === tabmail.tabInfo[0], 'erster Tab');
+    `)
+  }
+
+  renameFolder(name: string, newName: string): Promise<void> {
+    return this.run('folderOf(arguments[0]).rename(arguments[1], mainWindows()[0].msgWindow);', [
+      name,
+      newName,
+    ])
+  }
+
+  /** Endgültig, nicht in den Papierkorb */
+  deleteFolder(name: string): Promise<void> {
+    return this.run(`
+      const folder = folderOf(${JSON.stringify(name)});
+      folder.parent.propagateDelete(folder, true);
+    `)
+  }
+
+  /** Blättert mit der Pfeiltaste und misst, wie lange das Add-in dabei die Oberfläche aufhält. */
+  pageDownBy(count: number): Promise<{ checks: number; longestMs: number; totalMs: number }> {
+    return this.run(
+      `
+      const [count] = arguments;
+      const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
+      const api = extension.apiManager.getAPI('mailActions', extension, 'addon_parent');
+      const pane = about3PaneOf(0);
+      const times = [];
+      const { refresh } = api;
+      api.refresh = function (...args) {
+        const start = pane.performance.now();
+        refresh.apply(this, args);
+        times.push(pane.performance.now() - start);
+      };
+      try {
+        const table = pane.threadTree.table.body;
+        table.focus();
+        for (let i = 0; i < count; i++) {
+          for (const type of ['keydown', 'keyup'])
+            table.dispatchEvent(new pane.KeyboardEvent(type, { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true }));
+          // So schnell wiederholt eine gehaltene Taste
+          await new Promise((r) => setTimeout(r, 33));
+        }
+        await new Promise((r) => setTimeout(r, 1000));
+      } finally {
+        delete api.refresh;
+      }
+      const round = (ms) => Math.round(ms * 100) / 100;
+      return {
+        checks: times.length,
+        longestMs: round(Math.max(0, ...times)),
+        totalMs: round(times.reduce((sum, ms) => sum + ms, 0)),
+      };
+      `,
+      [count],
     )
   }
 
@@ -184,8 +344,9 @@ export class MailList extends QuickActionBar {
   }
 
   /** Klick, den Thunderbird als zweiten eines Doppelklicks meldet */
-  pressAsSecondClick(): Promise<void> {
-    return this.run(
+  async pressAsSecondClick(): Promise<void> {
+    await this.untilFree()
+    await this.run(
       `
       const [win] = mainWindows();
       win.document.querySelector('#unifiedToolbarContent li[item-id="' + PREFIX + arguments[0] + '"] button')
@@ -196,8 +357,9 @@ export class MailList extends QuickActionBar {
   }
 
   /** Klickt und tut gleich danach, noch im selben Augenblick, etwas anderes. */
-  pressAndThen(work: string, args: unknown[] = []): Promise<void> {
-    return this.run(
+  async pressAndThen(work: string, args: unknown[] = []): Promise<void> {
+    await this.untilFree()
+    await this.run(
       `
       const [id, ...args] = arguments;
       const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
@@ -327,17 +489,24 @@ export class MailList extends QuickActionBar {
     return this.run('MailServices.releaseMoves?.();')
   }
 
-  /** Ein Suchordner über mehrere Ordner */
-  createSearchFolder(name: string, folderNames: string[]): Promise<void> {
+  /** Ein Suchordner über mehrere Ordner, auf Wunsch auch über solche der lokalen Ordner */
+  createSearchFolder(
+    name: string,
+    folderNames: string[],
+    localNames: string[] = [],
+  ): Promise<void> {
     return this.run(
       `
-      const [name, folderNames] = arguments;
+      const [name, folderNames, localNames] = arguments;
       const { VirtualFolderHelper } =
         ChromeUtils.importESModule('resource:///modules/VirtualFolderWrapper.sys.mjs');
       VirtualFolderHelper.createNewVirtualFolder(
-        name, rootOf('${ACCOUNT}'), folderNames.map((folder) => folderOf(folder)), 'ALL', false);
+        name, rootOf('${ACCOUNT}'), [
+          ...folderNames.map((folder) => folderOf(folder)),
+          ...localNames.map((folder) => folderOf(folder, 'account1')),
+        ], 'ALL', false);
       `,
-      [name, folderNames],
+      [name, folderNames, localNames],
     )
   }
 

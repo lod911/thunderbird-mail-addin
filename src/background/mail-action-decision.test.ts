@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MailAction } from '../core/mail-actions/mail-actions'
-import { decideMailAction } from './mail-action-decision'
+import { decideMailAction, mailActionRefusals } from './mail-action-decision'
 
 const action: MailAction = {
   id: 'a1',
@@ -48,5 +48,32 @@ describe('decideMailAction', () => {
 
   it('meldet einen Fehler, wenn es die Quick Action nicht mehr gibt', async () => {
     await expect(decideMailAction('weg', [inbox], createOps())).rejects.toThrow('gibt es nicht')
+  })
+})
+
+describe('mailActionRefusals', () => {
+  it('nennt je Quick Action den Grund oder gibt sie frei', async () => {
+    const mails = { sources: [{ ...inbox, folderPath: '/Anderswo' }], isMoving: false }
+
+    expect(await mailActionRefusals(mails, createOps())).toEqual({
+      a0: 'Archiv: alreadyThere',
+      a1: null,
+    })
+  })
+
+  it('sperrt alle, solange Mails verschoben werden', async () => {
+    expect(await mailActionRefusals({ sources: [], isMoving: true }, createOps())).toEqual({
+      a0: 'Archiv: moving',
+      a1: 'Archiv: moving',
+    })
+  })
+
+  it('sagt dasselbe wie der Klick', async () => {
+    const sources = [{ ...inbox, accountId: 'account2' }]
+    const ops = createOps()
+
+    const { a1 } = await mailActionRefusals({ sources, isMoving: false }, ops)
+
+    expect(await decideMailAction('a1', sources, ops)).toEqual({ refusal: a1 })
   })
 })

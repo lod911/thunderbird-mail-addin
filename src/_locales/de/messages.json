@@ -144,8 +144,8 @@
     "description": "Meldung im Hauptfenster, wenn beim Verschieben ein Fehler kam; der Server kann die Mails trotzdem verschoben haben; $1 ist der Name der Quick Action"
   },
   "mailActionStillMoving": {
-    "message": "«$1» geht nicht: Mindestens eine der markierten Mails wird schon verschoben.",
-    "description": "Meldung im Hauptfenster, wenn eine der Mails schon unterwegs ist, etwa aus einem anderen Fenster; $1 ist der Name der Quick Action"
+    "message": "«$1» geht nicht: Es werden gerade Mails verschoben.",
+    "description": "Tooltip des grauen Knopfs und Meldung im Hauptfenster, solange dort verschoben wird oder eine der Mails schon unterwegs ist, etwa aus einem anderen Fenster; $1 ist der Name der Quick Action"
   },
   "mailActionStuck": {
     "message": "«$1» dauert ungewöhnlich lange. Sieh im alten Ordner und im Zielordner nach, wo die Mails liegen.",

@@ -23,6 +23,10 @@ const MODULE_TIMEOUT_MS = 30_000
 const ANSWER_TIMEOUT_MS = 15_000
 /** Ab dann sagt eine Meldung, dass noch verschoben wird */
 const SLOW_MS = 1000
+/** So lange sammeln sich Änderungen: Beim Blättern folgt eine Auswahl auf die andere */
+const REFRESH_AFTER_MS = 50
+/** Auswahl, Ordner, Lasche und die Mail einer eigenen Lasche */
+const SELECTION_EVENTS = ['select', 'folderURIChanged', 'TabSelect', 'MsgLoaded']
 
 const report = (text, error) => console.error(`[Mail-Editor] ${text}`, error)
 
@@ -167,10 +171,30 @@ const timers = () => ChromeUtils.importESModule('resource://gre/modules/Timer.sy
 const mailServices = () =>
   ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs').MailServices
 
-/** Zugeklappte Threads gibt Thunderbird ganz mit; leer, wenn keine Mailliste offen ist. */
+/**
+ * Die markierten Mails, in einer eigenen Lasche die Mail darin. Zugeklappte Threads gibt Thunderbird
+ * ganz mit; leer, wenn die Lasche keine Mails zeigt oder die Mail in keinem Ordner liegt.
+ */
 const selectedMailsOf = (win) => {
-  const view = win.document.getElementById('tabmail').currentAbout3Pane?.gDBView
-  return [...(view?.getSelectedMsgHdrs() ?? [])]
+  const tabmail = win.document.getElementById('tabmail')
+  // Beim Öffnen des Fensters gibt es noch keine Lasche
+  if (!tabmail.currentTabInfo) return []
+  const list = tabmail.currentAbout3Pane
+  const mails = list
+    ? (list.gDBView?.getSelectedMsgHdrs() ?? [])
+    : [tabmail.currentAboutMessage?.gMessage]
+  return [...mails].filter((mail) => mail?.folder)
+}
+
+/** Endet das Hintergrundskript vor der Antwort, käme keine mehr. */
+function answerInTime(answer) {
+  const { clearTimeout, setTimeout } = timers()
+  let timer
+  const timeout = new Promise((_, reject) => {
+    const giveUp = () => reject(new Error('Das Hintergrundskript antwortet nicht'))
+    timer = setTimeout(giveUp, ANSWER_TIMEOUT_MS)
+  })
+  return Promise.race([answer, timeout]).finally(() => clearTimeout(timer))
 }
 
 const mailKeyOf = ({ folder, messageKey }) => `${folder.URI}#${messageKey}`
@@ -377,6 +401,12 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   /** Hauptfenster mit Thunderbirds Liste darin; fehlt sie noch, lädt das Fenster gerade */
   windows = new Map()
   clickListeners = new Set()
+  selectionListeners = new Set()
+  /**
+   * Antworten des Hintergrundskripts je Auswahl: Blättern im selben Ordner fragt nicht noch einmal
+   * und lässt es schlafen. Gelten, bis sich Ordner oder Quick Actions ändern.
+   */
+  answers = new Map()
   labelRevision = 0
   /** Mails laufender Vorgänge aller Fenster: Ein zweiter Vorgang könnte sie verdoppeln */
   movingMails = new Set()
@@ -390,16 +420,19 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
 
   // Thunderbird merkt sich den Zuhörer: Ein Klick weckt auch ein schlafendes Hintergrundskript
   PERSISTENT_EVENTS = {
-    onClicked({ fire }) {
-      const listener = (...args) => fire.async(...args)
-      this.clickListeners.add(listener)
-      return {
-        unregister: () => this.clickListeners.delete(listener),
-        convert(newFire) {
-          fire = newFire
-        },
-      }
-    },
+    onClicked: ({ fire }) => this.listen(this.clickListeners, fire),
+    onSelectionChanged: ({ fire }) => this.listen(this.selectionListeners, fire),
+  }
+
+  listen(listeners, fire) {
+    const listener = (...args) => fire.async(...args)
+    listeners.add(listener)
+    return {
+      unregister: () => listeners.delete(listener),
+      convert(newFire) {
+        fire = newFire
+      },
+    }
   }
 
   /** Mit dem Add-in (`events` im Manifest), noch vor dem Hintergrundskript */
@@ -417,9 +450,23 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
         if (win.document.readyState === 'complete') this.addWindow(win)
         this.windowOpened.observe(win)
       }
+      const { added, event, removed } = Ci.nsIFolderListener
+      mailServices().mailSession.AddFolderListener(this.folderListener, added | event | removed)
     } catch (error) {
       report('Quick Actions fehlen in der Symbolleiste', error)
     }
+  }
+
+  /** Ob es einen Zielordner gibt, ändert sich nur hier. */
+  folderListener = {
+    QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
+    onFolderAdded: () => this.forgetAnswers(),
+    onFolderRemoved: () => this.forgetAnswers(),
+    onMessageAdded() {},
+    onMessageRemoved() {},
+    onFolderEvent: (_folder, event) => {
+      if (event === 'RenameCompleted') this.forgetAnswers()
+    },
   }
 
   windowOpened = {
@@ -437,6 +484,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     this.isRunning = false
     if (this.isObserving) Services.obs.removeObserver(this.windowOpened, 'domwindowopened')
     for (const stopWatching of this.watches) stopWatching()
+    mailServices().mailSession.RemoveFolderListener(this.folderListener)
     if (isAppShutdown) return
     forgetAfterRemoval(this.extension.id)
     replaceDefinitions(systemItems(), [])
@@ -462,9 +510,92 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
       // War die Leiste schneller, stehen dort leere Knöpfe, die Thunderbird sonst weiterverwendet
       for (const item of ownItemsIn(win)) if (!item.details) item.remove()
       redrawToolbars()
+      for (const type of SELECTION_EVENTS) win.addEventListener(type, this.onSelection, true)
+      this.scheduleRefresh(win)
     } catch (error) {
       report('Quick Actions fehlen in der Symbolleiste eines Hauptfensters', error)
     }
+  }
+
+  onSelection = ({ currentTarget }) => this.scheduleRefresh(currentTarget)
+
+  /** Führt die Knöpfe des Fensters kurz danach nach, einmal für alles, was bis dahin geschieht. */
+  scheduleRefresh(win) {
+    const entry = this.windows.get(win)
+    if (!entry || entry.refreshTimer) return
+    entry.refreshTimer = win.setTimeout(() => {
+      entry.refreshTimer = null
+      this.refresh(win)
+    }, REFRESH_AFTER_MS)
+  }
+
+  scheduleRefreshAll() {
+    for (const win of this.windows.keys()) this.scheduleRefresh(win)
+  }
+
+  forgetAnswers() {
+    this.answers.clear()
+    for (const entry of this.windows.values()) entry.question = null
+    this.scheduleRefreshAll()
+  }
+
+  /** Bis die Antwort da ist, bleiben die Knöpfe, wie sie sind; der Klick prüft ohnehin selbst. */
+  async refresh(win) {
+    const entry = this.windows.get(win)
+    if (!entry?.items || !this.actions.length || !this.selectionListeners.size) return
+    let question
+    try {
+      const selection = this.selectionOf(win, entry)
+      const key = JSON.stringify(selection)
+      if (key === entry.question?.key) return
+      question = { key }
+      entry.question = question
+      const refusals = await this.refusalsFor(key, selection)
+      // Inzwischen kann anderes markiert, das Fenster zu oder das Add-in ausgeschaltet sein
+      if (entry.question !== question || !this.isShown(win)) return
+      entry.refusals = refusals
+    } catch (error) {
+      report('Knöpfe der Quick Actions konnten nicht nachgeführt werden', error)
+      if (entry.question !== question || !this.isShown(win)) return
+      // Lieber frei als für immer grau; die nächste Auswahl fragt neu
+      entry.question = null
+      entry.refusals = {}
+    }
+    this.renderAll(win, entry)
+  }
+
+  isShown(win) {
+    return this.isRunning && this.windows.has(win)
+  }
+
+  /** Was das Hintergrundskript wissen muss; Mails desselben Ordners ergeben dieselbe Auswahl. */
+  selectionOf(win, entry) {
+    const mails = selectedMailsOf(win)
+    const isMoving =
+      Boolean(entry.currentRun) ||
+      (this.movingMails.size > 0 && mails.some((mail) => this.movingMails.has(mailKeyOf(mail))))
+    return { isMoving, sources: isMoving ? [] : this.sourcesOf(mails) }
+  }
+
+  sourcesOf(mails) {
+    const { folderManager } = this.extension
+    return [...groupByFolder(mails).keys()].map((folder) => {
+      const { accountId, path } = folderManager.convert(folder)
+      return { accountId, folderPath: path, isRemovable: folder.canDeleteMessages }
+    })
+  }
+
+  refusalsFor(key, selection) {
+    const known = this.answers.get(key)
+    if (known) return known
+    const [listener] = this.selectionListeners
+    if (!listener) throw new Error('Das Hintergrundskript hört nicht zu')
+    const answer = answerInTime(listener(selection))
+    this.answers.set(key, answer)
+    answer.catch(() => {
+      if (this.answers.get(key) === answer) this.answers.delete(key)
+    })
+    return answer
   }
 
   onClick = ({ target, detail }) => {
@@ -480,8 +611,11 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     entry.currentRun = currentRun
     // Nach dem Aufgeben kann schon der nächste Vorgang laufen; dessen Sperre bleibt
     const release = () => {
-      if (entry.currentRun === currentRun) entry.currentRun = null
+      if (entry.currentRun !== currentRun) return
+      entry.currentRun = null
+      this.scheduleRefresh(win)
     }
+    this.scheduleRefresh(win)
     this.run(win, item.getAttribute('item-id').slice(PREFIX.length), release)
       .catch((error) => report('Quick Action ist fehlgeschlagen', error))
       .finally(release)
@@ -528,10 +662,12 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     if (keys.some((key) => this.movingMails.has(key)))
       return this.text('mailActionStillMoving', name)
     for (const key of keys) this.movingMails.add(key)
+    this.scheduleRefreshAll()
     try {
       return await this.moveMarked(win, id, name, mails, gaveUp)
     } finally {
       for (const key of keys) this.movingMails.delete(key)
+      this.scheduleRefreshAll()
     }
   }
 
@@ -583,20 +719,9 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
 
   /** Ob und wohin die Mails gehen, entscheidet das Hintergrundskript; es wacht dafür auf. */
   ask(id, windowId, mails) {
-    const { setTimeout } = timers()
-    const { folderManager } = this.extension
-    const sources = [...groupByFolder(mails).keys()].map((folder) => {
-      const { accountId, path } = folderManager.convert(folder)
-      return { accountId, folderPath: path, isRemovable: folder.canDeleteMessages }
-    })
     const [listener] = this.clickListeners
     if (!listener) throw new Error('Das Hintergrundskript hört nicht zu')
-    // Endet es vor der Antwort, käme keine mehr, und der Knopf bliebe tot
-    const timeout = new Promise((_, reject) => {
-      const giveUp = () => reject(new Error('Das Hintergrundskript antwortet nicht'))
-      setTimeout(giveUp, ANSWER_TIMEOUT_MS)
-    })
-    return Promise.race([listener(id, windowId, sources), timeout])
+    return answerInTime(listener(id, windowId, this.sourcesOf(mails)))
   }
 
   folderOf({ accountId, folderPath }) {
@@ -615,7 +740,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   /** Meldung unten im Hauptfenster an Stelle der vorigen; `null` nimmt sie nur weg. */
   async say(win, text, value = NOTICE) {
     // Inzwischen kann das Fenster zu oder das Add-in ausgeschaltet sein
-    if (!this.isRunning || !this.windows.has(win)) return
+    if (!this.isShown(win)) return
     removeNotice(win, value)
     if (text === null) return
     const notices = noticesOf(win)
@@ -635,6 +760,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     replaceDefinitions(systemItems(), actions)
     for (const [win, entry] of this.windows) if (entry.items) this.updateWindow(win, entry)
     redrawToolbars()
+    this.forgetAnswers()
   }
 
   useSheet(sheet) {
@@ -661,12 +787,14 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     document.l10n.addResourceIds([entry.labels])
   }
 
-  renderAll(win, { reasons = {} }) {
-    for (const action of this.actions) this.render(win.document, action, reasons[action.id])
+  renderAll(win, { refusals = {} }) {
+    for (const action of this.actions) this.render(win.document, action, refusals[action.id])
   }
 
   clearWindow(win, entry) {
     const { document } = win
+    for (const type of SELECTION_EVENTS) win.removeEventListener(type, this.onSelection, true)
+    win.clearTimeout(entry.refreshTimer)
     replaceDefinitions(entry.items, [])
     document.getElementById('unifiedToolbarContent').removeEventListener('click', this.onClick)
     for (const node of [...ownTemplatesIn(win), ...ownItemsIn(win)]) node.remove()
@@ -683,7 +811,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
     for (const button of [template.content.firstElementChild, ...drawn]) {
       button.setAttribute('label', action.name)
       button.setAttribute('title', reason ?? action.name)
-      button.toggleAttribute('disabled', reason !== undefined)
+      button.toggleAttribute('disabled', Boolean(reason))
     }
   }
 
@@ -698,14 +826,23 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
           }
           if (JSON.stringify(this.actions) !== text) this.show(buttons)
           forgetPlaces(buttons)
+          // Nach der Installation hört das Hintergrundskript erst seit eben zu
+          this.scheduleRefreshAll()
         },
-        lockButtons: async (windowId, reasons) => {
+        recheckButtons: async () => this.forgetAnswers(),
+        getRefusals: async (windowId) => {
           const { window: win } = this.extension.windowManager.get(windowId)
           const entry = this.windows.get(win)
-          if (!entry) return
-          entry.reasons = reasons
-          if (entry.items) this.renderAll(win, entry)
+          if (!entry) return {}
+          const selection = this.selectionOf(win, entry)
+          return { ...(await this.refusalsFor(JSON.stringify(selection), selection)) }
         },
+        onSelectionChanged: new ExtensionCommon.EventManager({
+          context,
+          module: 'mailActions',
+          event: 'onSelectionChanged',
+          extensionApi: this,
+        }).api(),
         onClicked: new ExtensionCommon.EventManager({
           context,
           module: 'mailActions',

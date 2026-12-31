@@ -194,6 +194,7 @@ describe('Quick Action auf einem IMAP-Server', () => {
     await list.openSecondWindow()
     await list.open('Zwei', { windowIndex: 1 })
     await list.select(['Z1'], 1)
+    for (const windowIndex of [0, 1]) await list.untilFree(windowIndex)
 
     await list.run(
       `for (const win of mainWindows()) win.document.querySelector(
