@@ -1,4 +1,4 @@
-// S10.3b im echten Thunderbird: Der Knopf einer Quick Action zeigt weiter auf seinen Zielordner,
+// Im echten Thunderbird: Der Knopf einer Quick Action zeigt weiter auf seinen Zielordner,
 // wenn der User Ordner umbenennt oder verschiebt, und ist grau, wenn er ihn löscht.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { MailClient } from './mail-client'

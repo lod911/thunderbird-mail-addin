@@ -80,6 +80,21 @@ export async function openApp(html?: string, options: Partial<AppOptions> = {}) 
   }
 }
 
+/**
+ * Öffnet die Einstellungen und wartet, bis der Dialog da ist. Er wird erst beim Öffnen nachgeladen;
+ * laufen viele Tests gleichzeitig, dauert das länger als die übliche Sekunde.
+ */
+export async function openSettings(app: App): Promise<void> {
+  app.run('view.settings')
+  await vi.waitFor(
+    () => {
+      if (!document.querySelector('.setd')) throw new Error('Einstellungen noch nicht geladen')
+    },
+    { timeout: 10_000 },
+  )
+  await nextFrame()
+}
+
 export function closeApp(): void {
   if (!host) return
   render(null, host)

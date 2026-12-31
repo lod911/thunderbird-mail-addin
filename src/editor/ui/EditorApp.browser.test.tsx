@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { closeApp, nextFrame, openApp, session } from '../../../tests/support/app'
+import { closeApp, nextFrame, openApp, openSettings, session } from '../../../tests/support/app'
 import { hoverOver, mouseAway } from '../../../tests/support/pointer'
 import { paletteEntries } from './Palette'
 
@@ -276,7 +276,7 @@ describe('Befehlspalette', () => {
     await nextFrame()
     await userEvent.keyboard('fett')
     await nextFrame()
-    // Keine Vorauswahl (Q18): Enter tut erst etwas, wenn eine Zeile gewählt ist
+    // Keine Vorauswahl: Enter tut erst etwas, wenn eine Zeile gewählt ist
     expect(container.querySelector('.palette .entry.active')).toBeNull()
     await userEvent.keyboard('{Enter}')
     await nextFrame()
@@ -294,7 +294,7 @@ describe('Befehlspalette', () => {
     expect(document.activeElement).toBe(root)
   })
 
-  it('tut mit Enter auch dann nichts, wenn die Maus über einem Befehl steht (Q18)', async () => {
+  it('tut mit Enter auch dann nichts, wenn die Maus über einem Befehl steht', async () => {
     const { container, find, root } = await openApp('<p>[a]</p>')
     await userEvent.keyboard('{Control>}{Shift>}p{/Shift}{/Control}')
     await nextFrame()
@@ -466,9 +466,7 @@ describe('Dialoge', () => {
   it('speichert Einstellungen sofort und weist fremde Dateien ab', async () => {
     const { app, find, container, services } = await openApp()
 
-    app.run('view.settings')
-    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
-    await nextFrame()
+    await openSettings(app)
     await userEvent.click(find('#settings-tab-text'))
     await nextFrame()
     await userEvent.selectOptions(find('#setting-font'), 'Verdana')
@@ -489,9 +487,7 @@ describe('Dialoge', () => {
   it('bietet zuoberst in den Einstellungen die Arbeitsweise an und erklärt die gewählte', async () => {
     const { app, find } = await openApp()
 
-    app.run('view.settings')
-    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
-    await nextFrame()
+    await openSettings(app)
     expect(find('.setd [role="tab"]').textContent).toBe('Arbeitsweise')
     expect(find('.setd [role="tab"]').getAttribute('aria-selected')).toBe('true')
     const hint = () => find('#setting-workMode-hint').textContent
@@ -507,9 +503,7 @@ describe('Dialoge', () => {
 
   it('blendet Thunderbirds Knöpfe nur auf Wunsch aus, und nur bei «Nur Editor»', async () => {
     const { app, container, find } = await openApp()
-    app.run('view.settings')
-    await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
-    await nextFrame()
+    await openSettings(app)
     const option = () =>
       container.querySelector<HTMLInputElement>('input[data-k="hideOriginalButtons"]')
     expect(option()?.checked).toBe(false)

@@ -176,7 +176,7 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     expect(labels().filter((label) => label === 'Quick Action: Offerten')).toHaveLength(1)
   })
 
-  it('laufen mit Enter nicht, solange keine Zeile gewählt ist (Q18)', async () => {
+  it('laufen mit Enter nicht, solange keine Zeile gewählt ist', async () => {
     const { container, labels, chosen, quickActionCommands } = await open({
       recentCommands: ['quick-action:b-2'],
     })
@@ -196,7 +196,7 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     expect(quickActionCommands.run).toHaveBeenCalledTimes(1)
   })
 
-  it('laufen mit Enter nicht, wenn nur die Maus über ihnen steht (Q18)', async () => {
+  it('laufen mit Enter nicht, wenn nur die Maus über ihnen steht', async () => {
     const { container, line, chosen, quickActionCommands } = await open()
     await afterArrival()
 
@@ -214,7 +214,7 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     await mouseAway()
   })
 
-  it('bleibt die mit den Pfeiltasten gewählte Zeile gewählt, wenn die Maus sich bewegt (Q18)', async () => {
+  it('bleibt die mit den Pfeiltasten gewählte Zeile gewählt, wenn die Maus sich bewegt', async () => {
     const { line, chosen, quickActionCommands } = await open()
     await afterArrival()
     await userEvent.keyboard('quick action{ArrowDown}')
@@ -238,7 +238,7 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     await mouseAway()
   })
 
-  it('überspringen gesperrt den ersten Pfeil nach unten (Q18)', async () => {
+  it('überspringen gesperrt den ersten Pfeil nach unten', async () => {
     const { labels, chosen } = await open({ recentCommands: ['quick-action:c-3'] })
     expect(labels()[0]).toBe('Quick Action: Belege')
 
@@ -248,7 +248,7 @@ describe('Quick Actions im Befehlsmenü des Editors', () => {
     expect(chosen()).toBe(labels()[1])
   })
 
-  it('kommen sie spät, ist das Menü schon da und weiterhin keine Zeile gewählt (Q18)', async () => {
+  it('kommen sie spät, ist das Menü schon da und weiterhin keine Zeile gewählt', async () => {
     const { container, labels, chosen, quickActions, quickActionCommands, arrive } =
       await openBefore()
     expect(quickActions()).toEqual([])

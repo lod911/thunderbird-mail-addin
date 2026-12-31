@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.3.0",
+    "date": "2026-12-31",
+    "changes": [
+      "Neu gibt es Quick Actions: Knöpfe für die oberste Symbolleiste, die die markierten Mails als gelesen markieren und in einen festen Ordner desselben Kontos verschieben. Ctrl+Z holt die Mails zurück; gelesen bleiben sie.",
+      "Quick Actions legst du in den Einstellungen unter «Linus-Mail» an, je Konto mit Name, Farbe und Ordner. Den Knopf setzt du danach über «Anpassen…» selbst in die Symbolleiste. Er bleibt nach Neustart und Update an seinem Platz.",
+      "Kann eine Quick Action gerade nichts tun, ist ihr Knopf grau, und der Hinweis beim Zeigen nennt den Grund. Wird ihr Zielordner umbenannt oder verschoben, folgt sie ihm.",
+      "Im Befehlsmenü stehen die Quick Actions als «Quick Action: Name», auch in Linus-Kalender (ab 1.13.0) und Linus-Suche (ab 0.5.0). In den Einstellungen lassen sie sich auch dort und in Linus-Mail-Viewer (ab 0.6.0) bearbeiten.",
+      "«Übertragen» in den Einstellungen nimmt die Quick Actions mit. Das Konto wird an seiner Mail-Adresse erkannt; fehlt es auf dem anderen Computer, nennt die Meldung, was weggelassen wurde.",
+      "Der Knopf «Neue Mail» lässt sich in allen Laschen in die oberste Symbolleiste setzen. Blendest du Thunderbirds eigene Knöpfe aus, gilt das nur noch für Ordnerspalte und Lesefenster; die oberste Leiste bleibt, wie du sie eingerichtet hast.",
+      "Geändert: In den Einstellungen heisst die Gruppe jetzt «Linus-Mail». Darin stehen «Linus-Editor» und «Quick Actions».",
+      "Geändert: Im Befehlsmenü ist zu Beginn nichts gewählt. Enter führt nur noch aus, was mit den Pfeiltasten gewählt ist; ein Klick geht wie bisher direkt."
+    ]
+  },
+  {
     "version": "2.2.9",
     "date": "2026-12-27",
     "changes": [

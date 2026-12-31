@@ -1,4 +1,4 @@
-// S10.3 im echten Thunderbird: Der Knopf einer Quick Action ist grau, solange ein Klick nichts tun
+// Im echten Thunderbird: Der Knopf einer Quick Action ist grau, solange ein Klick nichts tun
 // könnte, und nennt den Grund im Tooltip. Jeder Test hat eigene Ordner im Testkonto.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { MailClient } from './mail-client'

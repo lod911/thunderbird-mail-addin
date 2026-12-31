@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import pkg from '../../../package.json'
-import { closeApp, fakeServices, nextFrame, openApp } from '../../../tests/support/app'
+import {
+  closeApp,
+  fakeServices,
+  nextFrame,
+  openApp,
+  openSettings,
+} from '../../../tests/support/app'
 import type {
   ExportedActions,
   ImportedActions,
@@ -87,10 +93,7 @@ async function open({
     ...(quickActionsTransfer && { quickActionsTransfer }),
   }
   const opened = await openApp(undefined, { version, services })
-  opened.app.run('view.settings')
-  // Der Dialog wird erst beim Öffnen nachgeladen
-  await vi.waitFor(() => expect(document.querySelector('.setd')).not.toBeNull())
-  await nextFrame()
+  await openSettings(opened.app)
   await nextFrame()
   const dialog = () => document.querySelector('.setd') as HTMLElement
   const all = <T extends HTMLElement = HTMLElement>(selector: string) => [

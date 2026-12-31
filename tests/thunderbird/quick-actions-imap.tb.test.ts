@@ -1,4 +1,4 @@
-// S10.2b im echten Thunderbird: Quick Actions in Konten auf einem IMAP-Server. Geprüft wird immer
+// Im echten Thunderbird: Quick Actions in Konten auf einem IMAP-Server. Geprüft wird immer
 // auch, was auf dem Server liegt. Jeder Test hat dort eigene Ordner.
 //
 // Thunderbird verschiebt im selben Konto zuerst nur in der Anzeige, meldet das als erledigt und

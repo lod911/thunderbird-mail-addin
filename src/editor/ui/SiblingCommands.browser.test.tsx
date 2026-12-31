@@ -116,7 +116,7 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
     ])
     expect(entries().filter((entry) => entry.command === 'text.bold')).toHaveLength(1)
     expect(lines().slice(-2)).toEqual(['[Linus-Suche]', 'Direkt suchen …'])
-    // Keine Vorauswahl (Q18), auch nicht, nachdem «Suche …» nachgekommen ist
+    // Keine Vorauswahl, auch nicht, nachdem «Suche …» nachgekommen ist
     expect(container.querySelector('.palette .entry.active')).toBeNull()
     expect(container.querySelector('.palette input')?.getAttribute('aria-activedescendant')).toBe(
       null,
@@ -155,7 +155,7 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
     expect(container.querySelector('.palette')).toBeNull()
   })
 
-  it('wählt mit dem Pfeil nach oben zuerst die letzte Zeile; nach dem Tippen ist nichts gewählt (Q18)', async () => {
+  it('wählt mit dem Pfeil nach oben zuerst die letzte Zeile; nach dem Tippen ist nichts gewählt', async () => {
     const { container, entries } = await open([SEARCH], true, ['text.bold'])
     const active = () =>
       container.querySelector<HTMLElement>('.palette .entry.active')?.dataset.command
@@ -176,7 +176,7 @@ describe('Befehle der anderen Linus-Add-ins im Befehlsmenü des Editors', () => 
     expect(active()).toBeUndefined()
   })
 
-  it('tut mit Enter nichts, solange keine Zeile gewählt ist (Q18)', async () => {
+  it('tut mit Enter nichts, solange keine Zeile gewählt ist', async () => {
     const { container, siblingCommands, root } = await open([SEARCH], true, ['text.bold'])
 
     await userEvent.keyboard('{Enter}')

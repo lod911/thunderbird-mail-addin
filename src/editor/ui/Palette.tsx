@@ -145,7 +145,7 @@ export function Palette({ app }: { app: App }) {
   const entries = groups ? groups.flatMap((group) => group.entries) : paletteEntries(app, query)
   const places = new Map(entries.map((entry, i) => [entry, i]))
   const choice = useMenuChoice(entries, { keyOf, isBlocked })
-  // Keine Vorauswahl (Q18): `index` ist -1, bis der User eine Zeile gewählt hat
+  // Keine Vorauswahl: `index` ist -1, bis der User eine Zeile gewählt hat
   const { index, hold } = choice
 
   useLayoutEffect(() => {

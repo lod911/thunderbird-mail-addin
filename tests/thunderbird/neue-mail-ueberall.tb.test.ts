@@ -1,4 +1,4 @@
-// S10.4 im echten Thunderbird: «Neue Mail» steht in der obersten Leiste jeder Lasche, auch nach
+// Im echten Thunderbird: «Neue Mail» steht in der obersten Leiste jeder Lasche, auch nach
 // einem Update bei angepasster Leiste; «Originalknöpfe ausblenden» lässt diese Leiste in Ruhe.
 import fs from 'node:fs'
 import path from 'node:path'

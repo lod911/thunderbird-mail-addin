@@ -1,4 +1,4 @@
-// S10.2 im echten Thunderbird: Ein Klick auf den Knopf einer Quick Action markiert die markierten
+// Im echten Thunderbird: Ein Klick auf den Knopf einer Quick Action markiert die markierten
 // Mails als gelesen und verschiebt sie. Jeder Test hat eigene Ordner im Testkonto.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { MailClient } from './mail-client'

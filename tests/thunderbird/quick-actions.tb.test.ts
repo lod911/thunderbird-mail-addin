@@ -1,4 +1,4 @@
-// S10.1 im echten Thunderbird: Quick Actions als Knöpfe der obersten Symbolleiste. Der User setzt sie
+// Im echten Thunderbird: Quick Actions als Knöpfe der obersten Symbolleiste. Der User setzt sie
 // im Dialog «Symbolleiste anpassen»; sie überstehen Neustart, Update und Aus- und Einschalten.
 // Mehr Neustarts, als Messung des Wettlaufs beim Start:
 //   TB_RESTARTS=20 npm run test:tb quick-actions -- -t Neustart
