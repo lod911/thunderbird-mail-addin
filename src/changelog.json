@@ -1,6 +1,6 @@
 [
   {
-    "version": "2.4.0",
+    "version": "2.4.1",
     "date": "2026-12-31",
     "changes": [
       "Quick Actions lassen sich in den Einstellungen kopieren, auch in ein anderes Konto. Name und Farbe sind übernommen; gibt es den Zielordner auch dort, ist er schon gewählt. Den Knopf der Kopie setzt du wie gewohnt über «Anpassen…» in die Symbolleiste.",
