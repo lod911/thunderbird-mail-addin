@@ -164,6 +164,24 @@ class Toolbar extends QuickActionBar {
     return this.run('return getState().mail ?? [];')
   }
 
+  /** Belegung aller Bereiche, die der User geändert hat */
+  layouts(): Promise<Record<string, string[]>> {
+    return this.run('return getState();')
+  }
+
+  setLayouts(layouts: Record<string, string[]>): Promise<void> {
+    return this.run('storeState(arguments[0]);', [layouts])
+  }
+
+  /** Thunderbirds Belegung für einen Bereich, den der User nie geändert hat */
+  defaultLayout(space: string): Promise<string[]> {
+    return this.run(
+      `return ChromeUtils.importESModule('resource:///modules/CustomizableItems.sys.mjs')
+        .getDefaultItemIdsForSpace(arguments[0]);`,
+      [space],
+    )
+  }
+
   leftovers(): Promise<{ state: string; templates: number; items: number; pref: boolean }> {
     return this.run(`
       const [win] = mainWindows();
@@ -301,7 +319,6 @@ describe('Quick Actions im laufenden Thunderbird', () => {
 
     it('behält Knöpfe und Plätze, wenn der Speicher unlesbar oder leer ist', async () => {
       await toolbar.offer([DONE])
-      await toolbar.place(DONE.id)
       const layout = await toolbar.layout()
 
       for (const breakStorage of [() => toolbar.save('kaputt'), () => toolbar.clearStorage()]) {
@@ -318,9 +335,106 @@ describe('Quick Actions im laufenden Thunderbird', () => {
     })
   })
 
+  describe('mit gelöschter und zurückgeholter Quick Action', () => {
+    const [done, tricky] = [DONE, TRICKY].map(({ id }) => `mail-addin-action-${id}`) as [
+      string,
+      string,
+    ]
+    afterEach(() => toolbar.closeSecondWindow())
+
+    it('setzt ihren Knopf in allen Bereichen und Fenstern an dieselbe Stelle, auch nach dem Aufwachen', async () => {
+      const layouts = {
+        mail: ['spacer', 'search-bar', 'spacer', done, tricky],
+        calendar: [done, 'search-bar'],
+      }
+      await toolbar.offer([DONE, TRICKY])
+      await toolbar.setLayouts(layouts)
+      await toolbar.openSecondWindow()
+      await toolbar.offer([TRICKY])
+      expect(await toolbar.layouts()).toEqual({
+        mail: ['spacer', 'search-bar', 'spacer', tricky],
+        calendar: ['search-bar'],
+      })
+      await mail.stopBackground()
+      const renamed = { ...TRICKY, name: 'Umbenannt' }
+      await toolbar.save([renamed])
+      await expectButtons([buttonOf(renamed)])
+      await mail.stopBackground()
+
+      await toolbar.offer([DONE, renamed])
+
+      expect(await toolbar.layouts()).toEqual(layouts)
+      for (const index of [0, 1]) await expectButtons([buttonOf(DONE), buttonOf(renamed)], index)
+    })
+
+    it('setzt ihn in einer geänderten Leiste nach seinen früheren Nachbarn, sonst ans Ende', async () => {
+      await toolbar.offer([DONE, TRICKY])
+      await toolbar.setLayouts({
+        mail: ['spacer', 'search-bar', done, tricky],
+        calendar: ['search-bar', done, 'spacer'],
+        tasks: ['search-bar', done],
+      })
+      await toolbar.offer([TRICKY])
+      // Ohne Eintrag gilt für «Aufgaben» wieder Thunderbirds Standard
+      await toolbar.setLayouts({ mail: [tricky, 'search-bar', 'spacer'], calendar: ['spacer'] })
+
+      await toolbar.offer([DONE, TRICKY])
+
+      const standard = await toolbar.defaultLayout('tasks')
+      const afterSearch = standard.indexOf('search-bar') + 1
+      expect(afterSearch).toBeGreaterThan(0)
+      expect(await toolbar.layouts()).toEqual({
+        mail: [tricky, 'search-bar', done, 'spacer'],
+        calendar: ['spacer', done],
+        tasks: standard.toSpliced(afterSearch, 0, done),
+      })
+    })
+
+    describe('deren Knopf der User danach von Hand entfernt', () => {
+      const withoutDone = { mail: ['search-bar', tricky] }
+      beforeEach(async () => {
+        const layouts = { mail: ['search-bar', done, tricky] }
+        await toolbar.offer([DONE, TRICKY])
+        await toolbar.setLayouts(layouts)
+        await toolbar.offer([TRICKY])
+        await toolbar.offer([DONE, TRICKY])
+        expect(await toolbar.layouts()).toEqual(layouts)
+        await toolbar.setLayouts(withoutDone)
+      })
+
+      it('setzt ihn bei der nächsten Änderung nicht wieder in die Leiste', async () => {
+        const renamed = { ...TRICKY, name: 'Umbenannt' }
+        await toolbar.save([DONE, renamed])
+        await expect
+          .poll(async () => (await toolbar.offered()).map(({ name }) => name), POLL)
+          .toContain('Umbenannt')
+
+        expect(await toolbar.layouts()).toEqual(withoutDone)
+      })
+
+      it('setzt ihn auch nach erneutem Löschen und Zurückholen nicht in die Leiste', async () => {
+        await toolbar.offer([TRICKY])
+        await toolbar.offer([DONE, TRICKY])
+
+        expect(await toolbar.layouts()).toEqual(withoutDone)
+      })
+    })
+
+    it('setzt ihn nicht in die Leiste, wenn er vor dem Löschen nicht dort war', async () => {
+      const layouts = { mail: ['search-bar', tricky] }
+      await toolbar.offer([DONE, TRICKY])
+      await toolbar.setLayouts(layouts)
+
+      await toolbar.offer([TRICKY])
+      await toolbar.offer([DONE, TRICKY])
+
+      expect(await toolbar.layouts()).toEqual(layouts)
+    })
+  })
+
   it('lässt beim Entfernen des Add-ins nichts in der Leiste zurück', async () => {
-    await toolbar.offer([])
     await toolbar.offer([DONE])
+    await toolbar.setLayouts({})
     await toolbar.place(DONE.id)
 
     await toolbar.uninstall('uninstall(true)')

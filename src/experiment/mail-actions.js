@@ -16,6 +16,7 @@ const LATE_NOTICE = 'mail-addin-action-late-notice'
 const MAIN_WINDOW = 'chrome://messenger/content/messenger.xhtml'
 const DETAILS = 'resource:///modules/CustomizableItemsDetails.mjs'
 const STATE = 'resource:///modules/CustomizationState.mjs'
+const ITEMS = 'resource:///modules/CustomizableItems.sys.mjs'
 const BUTTON = 'chrome://messenger/content/unifiedtoolbar/unified-toolbar-button.mjs'
 const FOLDER_ICON = 'chrome://messenger/skin/icons/new/compact/folder.svg'
 const XHTML = 'http://www.w3.org/1999/xhtml'
@@ -62,21 +63,54 @@ function removeNotice(win, value) {
   if (notice) noticesOf(win).removeNotification(notice, true)
 }
 
-/** Nimmt eigene Knöpfe, die es nicht mehr gibt, aus der gespeicherten Belegung. */
-function forgetPlaces(actions) {
+/**
+ * Nimmt eigene Knöpfe, die es nicht mehr gibt, aus der gespeicherten Belegung. In `places` steht
+ * danach je Knopf, wo er stand.
+ */
+function forgetPlaces(actions, places = new Map()) {
   const { getState, storeState } = ChromeUtils.importESModule(STATE)
   const known = new Set(actions.map(itemIdOf))
   const isGone = (itemId) => itemId.startsWith(PREFIX) && !known.has(itemId)
   const state = getState()
-  if (!Object.values(state).flat().some(isGone)) return
-  storeState(
-    Object.fromEntries(
-      Object.entries(state).map(([space, itemIds]) => [
-        space,
-        itemIds.filter((itemId) => !isGone(itemId)),
-      ]),
-    ),
-  )
+  const gone = new Set(Object.values(state).flat().filter(isGone))
+  if (gone.size === 0) return
+  for (const itemId of gone) places.set(itemId, [])
+  for (const [space, itemIds] of Object.entries(state)) {
+    itemIds.forEach((itemId, index) => {
+      if (gone.has(itemId)) places.get(itemId).push({ space, index, left: itemIds[index - 1] })
+    })
+    state[space] = itemIds.filter((itemId) => !gone.has(itemId))
+  }
+  storeState(state)
+}
+
+/** Nach dem früheren linken Nachbarn; Abstandhalter gibt es mehrere, dann zählt der nächste */
+function indexForPlace(itemIds, { index, left }) {
+  if (left === undefined) return 0
+  const distance = (i) => Math.abs(i - (index - 1))
+  const candidates = [...itemIds.keys()].filter((i) => itemIds[i] === left)
+  if (candidates.length === 0) return itemIds.length
+  return candidates.reduce((best, i) => (distance(i) < distance(best) ? i : best)) + 1
+}
+
+/** Setzt zurückgekehrte Knöpfe wieder dorthin, wo sie laut `places` standen. */
+function restorePlaces(actions, places) {
+  const known = new Set(actions.map(itemIdOf))
+  const returned = [...places].filter(([itemId]) => known.has(itemId))
+  if (returned.length === 0) return
+  const { getState, storeState } = ChromeUtils.importESModule(STATE)
+  const { getDefaultItemIdsForSpace } = ChromeUtils.importESModule(ITEMS)
+  const state = getState()
+  for (const [itemId, spots] of returned) {
+    places.delete(itemId)
+    for (const spot of spots) {
+      // Bereiche in Standardbelegung speichert Thunderbird nicht
+      const itemIds = state[spot.space] ?? getDefaultItemIdsForSpace(spot.space)
+      if (itemIds.includes(itemId)) continue
+      state[spot.space] = itemIds.toSpliced(indexForPlace(itemIds, spot), 0, itemId)
+    }
+  }
+  storeState(state)
 }
 
 /**
@@ -424,6 +458,8 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
    * und lässt es schlafen. Gelten, bis sich Ordner oder Quick Actions ändern.
    */
   answers = new Map()
+  /** Wo gelöschte Knöpfe standen, für «Rückgängig» in den Einstellungen */
+  formerPlaces = new Map()
   labelRevision = 0
   /** Mails laufender Vorgänge aller Fenster: Ein zweiter Vorgang könnte sie verdoppeln */
   movingMails = new Set()
@@ -859,7 +895,8 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
             Services.prefs.setStringPref(PREF, text)
           }
           if (JSON.stringify(this.actions) !== text) this.show(buttons)
-          forgetPlaces(buttons)
+          restorePlaces(buttons, this.formerPlaces)
+          forgetPlaces(buttons, this.formerPlaces)
           // Nach der Installation hört das Hintergrundskript erst seit eben zu
           this.scheduleRefreshAll()
         },
