@@ -1,4 +1,4 @@
-import type { MailAction } from './mail-actions'
+import type { FolderPlace } from './follow-folder'
 
 /** Ordner, in dem mindestens eine der gewählten Mails liegt */
 export interface MailSource {
@@ -32,7 +32,7 @@ export type BlockReason =
 
 /** Warum eine Quick Action jetzt nichts tun darf. Sie verschiebt alle gewählten Mails oder keine. */
 export function blockReasonOf(
-  { accountId, folderPath }: Pick<MailAction, 'accountId' | 'folderPath'>,
+  { accountId, folderPath }: FolderPlace,
   { sources, isMoving }: MailSelection,
   target: TargetFolder | null,
 ): BlockReason | null {

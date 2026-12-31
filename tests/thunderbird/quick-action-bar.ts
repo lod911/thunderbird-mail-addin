@@ -9,7 +9,9 @@ const HELPERS = `
   const shownItems = (win) =>
     [...win.document.querySelectorAll('#unifiedToolbarContent > li[item-id^="' + PREFIX + '"]')]
       .filter((li) => !li.hidden);
-  const toolbarReady = (win) =>
+  const drawnButton = (win, id) => win.document.querySelector(
+    '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button');
+  const toolbarReady =(win) =>
     waitFor(() => win.document.readyState === 'complete' && win.gSpacesToolbar?.isLoaded
       && win.document.querySelector('#unifiedToolbarContent > li'), 'Symbolleiste');
   const look = (icon) => {
@@ -80,19 +82,21 @@ export class QuickActionBar {
   place(id: string): Promise<void> {
     return this.run(
       `
-      const win = mainWindows()[0];
+      const [id] = arguments;
+      const [win] = mainWindows();
       await toolbarReady(win);
       await win.document.querySelector('unified-toolbar').showCustomization();
       const pane = await waitFor(() =>
         win.document.querySelector('#unified-toolbar-customization-pane-mail'), 'Dialog');
       const li = await waitFor(() => pane.shadowRoot?.querySelector(
-        '.generic-palette li[item-id="' + PREFIX + arguments[0] + '"]'), 'Knopf im Dialog');
+        '.generic-palette li[item-id="' + PREFIX + id + '"]'), 'Knopf im Dialog');
       li.parentElement.primaryAction(li);
-      await waitFor(() => pane.itemIds.includes(PREFIX + arguments[0]), 'Knopf im Ziel');
+      await waitFor(() => pane.itemIds.includes(PREFIX + id), 'Knopf im Ziel');
       win.document.querySelector('unified-toolbar-customization button[type="submit"]').click();
       await waitFor(() => shownItems(win).some((li) =>
-        li.getAttribute('item-id') === PREFIX + arguments[0]), 'Knopf in der Leiste');
-      `.replaceAll('arguments[0]', JSON.stringify(id)),
+        li.getAttribute('item-id') === PREFIX + id), 'Knopf in der Leiste');
+      `,
+      [id],
     )
   }
 

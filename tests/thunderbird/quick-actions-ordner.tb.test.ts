@@ -1,26 +1,21 @@
 // S10.3b im echten Thunderbird: Der Knopf einer Quick Action zeigt weiter auf seinen Zielordner,
 // wenn der User Ordner umbenennt oder verschiebt, und ist grau, wenn er ihn löscht.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import type { MailAction } from '../../src/core/mail-actions/mail-actions'
 import { MailClient } from './mail-client'
-import { ACCOUNT, ACTION_ID, MailList, mailsOf } from './mail-list'
+import {
+  ACCOUNT,
+  ACTION,
+  ACTION_ID,
+  FOLDER_MISSING,
+  FREE,
+  LOCAL_FOLDERS,
+  MailList,
+  mailsOf,
+  OTHER_ACCOUNT,
+} from './mail-list'
 import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
-const LOCAL_FOLDERS = 'account1'
 const POLL = { timeout: 20_000 }
-
-const ACTION: MailAction = {
-  id: ACTION_ID,
-  name: 'Archiv',
-  color: '#1a7f37',
-  accountId: ACCOUNT,
-  folderPath: '/fehlt',
-}
-
-const FREE = { title: 'Archiv', disabled: false }
-const grey = (reason: string) => ({ title: `«Archiv» geht nicht: ${reason}`, disabled: true })
-const FOLDER_MISSING = grey('Den Zielordner gibt es nicht mehr.')
-const OTHER_ACCOUNT = grey('Der Zielordner liegt in einem anderen Konto.')
 
 describe('Zielordner einer Quick Action', () => {
   let tb: RunningThunderbird
@@ -125,8 +120,7 @@ describe('Zielordner einer Quick Action', () => {
       const [win] = mainWindows();
       folderOf(own).rename(renamed, win.msgWindow);
       folderOf(other).rename(own, win.msgWindow);
-      win.document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button').click();
+      drawnButton(win, id).click();
       `,
         [ACTION_ID, own, other, renamed],
       )

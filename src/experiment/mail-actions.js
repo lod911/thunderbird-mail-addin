@@ -164,17 +164,19 @@ function addTemplate(doc, action) {
 const ownItemsIn = (win) =>
   win.document.querySelectorAll(`#unifiedToolbarContent li[item-id^="${PREFIX}"]`)
 
+const ownItemAround = (node) => node.closest(`li[item-id^="${PREFIX}"]`)
+
 /**
  * Ein gesperrter Knopf bekommt keine Mausereignisse, sein Tooltip ginge nie auf. Darum steht der
  * Text auch auf dem Element darum herum.
  */
 function showTitleOnItem(button) {
-  button.closest(`li[item-id^="${PREFIX}"]`)?.setAttribute('title', button.getAttribute('title'))
+  ownItemAround(button)?.setAttribute('title', button.getAttribute('title'))
 }
 
 /** Thunderbird meldet so auch jeden gesperrten Knopf, den es neu aus der Vorlage zeichnet. */
 function onButtonDisabled({ target }) {
-  const button = target.closest(`li[item-id^="${PREFIX}"]`)?.querySelector('button')
+  const button = ownItemAround(target)?.querySelector('button')
   if (button) showTitleOnItem(button)
 }
 
@@ -226,6 +228,15 @@ function isInPlace({ folder, messageKey }) {
 
 function markRead(mails, isRead) {
   for (const [folder, own] of groupByFolder(mails)) folder.markMessagesRead(own, isRead)
+}
+
+/** Nimmt das Lesezeichen zurück, wo die Mail noch oder wieder am alten Ort liegt. */
+function restoreUnread(mails) {
+  try {
+    markRead(mails.filter(isInPlace), false)
+  } catch (error) {
+    report('Mails bleiben als gelesen markiert', error)
+  }
 }
 
 /** Mails eines einzigen Ordners */
@@ -291,11 +302,7 @@ async function markAndMove(mails, target, msgWindow, gaveUp) {
     else await moveAll()
     return null
   } catch (error) {
-    try {
-      markRead(unread.filter(isInPlace), false)
-    } catch (markError) {
-      report('Mails bleiben als gelesen markiert', markError)
-    }
+    restoreUnread(unread)
     return { error, hasStarted }
   }
 }
@@ -334,11 +341,7 @@ function watchForReturn(mails, onReturned) {
     returned = returned.filter((mail) => !own.includes(mail))
     const unread = own.filter((mail) => !wasRead.get(mailKeyOf(mail)))
     for (const mail of own) wasRead.delete(mailKeyOf(mail))
-    try {
-      markRead(unread.filter(isInPlace), false)
-    } catch (error) {
-      report('Mails bleiben als gelesen markiert', error)
-    }
+    restoreUnread(unread)
     onReturned()
   }
   const listener = {
@@ -614,7 +617,7 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
 
   onClick = ({ target, detail }) => {
     const button = target.closest('button')
-    const item = button?.closest(`li[item-id^="${PREFIX}"]`)
+    const item = button && ownItemAround(button)
     if (!item || button.disabled) return
     // Der zweite Klick eines Doppelklicks träfe die Mail, die Thunderbird danach markiert
     if (detail > 1) return
@@ -844,6 +847,9 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
   }
 
   getAPI(context) {
+    const module = 'mailActions'
+    const eventApi = (event) =>
+      new ExtensionCommon.EventManager({ context, module, event, extensionApi: this }).api()
     return {
       mailActions: {
         setButtons: async (buttons) => {
@@ -865,18 +871,8 @@ this.mailActions = class extends ExtensionCommon.ExtensionAPIPersistent {
           const selection = this.selectionOf(win, entry)
           return { ...(await this.refusalsFor(JSON.stringify(selection), selection)) }
         },
-        onSelectionChanged: new ExtensionCommon.EventManager({
-          context,
-          module: 'mailActions',
-          event: 'onSelectionChanged',
-          extensionApi: this,
-        }).api(),
-        onClicked: new ExtensionCommon.EventManager({
-          context,
-          module: 'mailActions',
-          event: 'onClicked',
-          extensionApi: this,
-        }).api(),
+        onSelectionChanged: eventApi('onSelectionChanged'),
+        onClicked: eventApi('onClicked'),
       },
     }
   }

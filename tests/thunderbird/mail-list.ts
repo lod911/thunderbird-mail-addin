@@ -1,10 +1,30 @@
 import { expect } from 'vitest'
+import type { MailAction } from '../../src/core/mail-actions/mail-actions'
 import { QuickActionBar } from './quick-action-bar'
 import { ADDON_ID } from './thunderbird'
 
 /** Testkonto des Wegwerf-Profils */
 export const ACCOUNT = 'account2'
+export const LOCAL_FOLDERS = 'account1'
 export const ACTION_ID = 'archiv'
+
+/** Quick Action der Tests; das Ziel gibt jeder Test selbst an */
+export const ACTION: MailAction = {
+  id: ACTION_ID,
+  name: 'Archiv',
+  color: '#1a7f37',
+  accountId: ACCOUNT,
+  folderPath: '/fehlt',
+}
+
+/** Zustände ihres Knopfs */
+export const FREE = { title: 'Archiv', disabled: false }
+export const grey = (reason: string) => ({
+  title: `«Archiv» geht nicht: ${reason}`,
+  disabled: true,
+})
+export const FOLDER_MISSING = grey('Den Zielordner gibt es nicht mehr.')
+export const OTHER_ACCOUNT = grey('Der Zielordner liegt in einem anderen Konto.')
 
 const HELPERS = `
   const rootOf = (account) => MailServices.accounts.getAccount(account).incomingServer.rootFolder;
@@ -167,8 +187,7 @@ export class MailList extends QuickActionBar {
     await this.run(
       `
       const [id, index] = arguments;
-      const button = mainWindows()[index].document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button');
+      const button = drawnButton(mainWindows()[index], id);
       button.removeAttribute('disabled');
       button.click();
       button.setAttribute('disabled', '');
@@ -189,9 +208,9 @@ export class MailList extends QuickActionBar {
     return this.run(
       `
       const [id, index] = arguments;
-      const { document } = mainWindows()[index];
-      const button = document.querySelector('#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button')
-        ?? document.getElementById(PREFIX + id + '-template').content.firstElementChild;
+      const win = mainWindows()[index];
+      const button = drawnButton(win, id)
+        ?? win.document.getElementById(PREFIX + id + '-template').content.firstElementChild;
       return { title: button.getAttribute('title'), disabled: button.hasAttribute('disabled') };
       `,
       [ACTION_ID, windowIndex],
@@ -409,7 +428,7 @@ export class MailList extends QuickActionBar {
     await this.run(
       `
       const [win] = mainWindows();
-      win.document.querySelector('#unifiedToolbarContent li[item-id="' + PREFIX + arguments[0] + '"] button')
+      drawnButton(win, arguments[0])
         .dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 2 }));
       `,
       [ACTION_ID],
@@ -424,8 +443,7 @@ export class MailList extends QuickActionBar {
       const [id, ...args] = arguments;
       const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
       const pane = about3PaneOf(0);
-      mainWindows()[0].document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button').click();
+      drawnButton(mainWindows()[0], id).click();
       ${work}
       `,
       [ACTION_ID, ...args],
@@ -568,7 +586,7 @@ export class MailList extends QuickActionBar {
       VirtualFolderHelper.createNewVirtualFolder(
         name, rootOf('${ACCOUNT}'), [
           ...folderNames.map((folder) => folderOf(folder)),
-          ...localNames.map((folder) => folderOf(folder, 'account1')),
+          ...localNames.map((folder) => folderOf(folder, '${LOCAL_FOLDERS}')),
         ], 'ALL', false);
       `,
       [name, folderNames, localNames],

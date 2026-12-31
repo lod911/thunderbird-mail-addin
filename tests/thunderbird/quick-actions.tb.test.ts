@@ -128,8 +128,7 @@ class Toolbar extends QuickActionBar {
       const win = mainWindows()[index];
       const { extension } = WebExtensionPolicy.getByID('${ADDON_ID}');
       const windowId = extension.windowManager.getWrapper(win).id;
-      const button = win.document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + id + '"] button');
+      const button = drawnButton(win, id);
       // Grau, weil es den Zielordner nicht gibt; hier zählt nur, was ein Klick meldet
       button.removeAttribute('disabled');
       button.click();

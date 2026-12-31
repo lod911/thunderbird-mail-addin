@@ -72,11 +72,13 @@ const newMailButtons = async () => (await shownItems()).filter((id) => id === NE
 const openSpace = (name: string) =>
   run<void>(
     `
+    const [name] = arguments;
     const space = await waitFor(() => win.gSpacesToolbar.spaces.find((s) =>
-      s.name === arguments[0] || s.name.endsWith('-spacesButton-' + arguments[0])), 'Bereich');
+      s.name === name || s.name.endsWith('-spacesButton-' + name)), 'Bereich');
     win.gSpacesToolbar.openSpace(tabmail, space);
     await waitFor(() => win.gSpacesToolbar.currentSpace === space, 'Wechsel in den Bereich');
-    `.replaceAll('arguments[0]', JSON.stringify(name)),
+    `,
+    [name],
   )
 
 const openOtherTab = () =>

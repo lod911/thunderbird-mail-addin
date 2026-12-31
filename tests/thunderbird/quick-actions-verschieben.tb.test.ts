@@ -1,21 +1,11 @@
 // S10.2 im echten Thunderbird: Ein Klick auf den Knopf einer Quick Action markiert die markierten
 // Mails als gelesen und verschiebt sie. Jeder Test hat eigene Ordner im Testkonto.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import type { MailAction } from '../../src/core/mail-actions/mail-actions'
 import { MailClient } from './mail-client'
-import { ACCOUNT, ACTION_ID, MailList, mailsOf, unread } from './mail-list'
+import { ACTION, LOCAL_FOLDERS, MailList, mailsOf, unread } from './mail-list'
 import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
-const LOCAL_FOLDERS = 'account1'
 const POLL = { timeout: 20_000 }
-
-const ACTION: MailAction = {
-  id: ACTION_ID,
-  name: 'Archiv',
-  color: '#1a7f37',
-  accountId: ACCOUNT,
-  folderPath: '/fehlt',
-}
 
 describe('Klick auf eine Quick Action', () => {
   let tb: RunningThunderbird

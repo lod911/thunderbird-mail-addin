@@ -1,28 +1,24 @@
 // S10.3 im echten Thunderbird: Der Knopf einer Quick Action ist grau, solange ein Klick nichts tun
 // könnte, und nennt den Grund im Tooltip. Jeder Test hat eigene Ordner im Testkonto.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import type { MailAction } from '../../src/core/mail-actions/mail-actions'
 import { MailClient } from './mail-client'
-import { ACCOUNT, ACTION_ID, MailList, mailsOf } from './mail-list'
+import {
+  ACTION,
+  ACTION_ID,
+  FOLDER_MISSING,
+  FREE,
+  grey,
+  LOCAL_FOLDERS,
+  MailList,
+  mailsOf,
+  OTHER_ACCOUNT,
+} from './mail-list'
 import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
-const LOCAL_FOLDERS = 'account1'
 const POLL = { timeout: 20_000 }
 
-const ACTION: MailAction = {
-  id: ACTION_ID,
-  name: 'Archiv',
-  color: '#1a7f37',
-  accountId: ACCOUNT,
-  folderPath: '/fehlt',
-}
-
-const FREE = { title: 'Archiv', disabled: false }
-const grey = (reason: string) => ({ title: `«Archiv» geht nicht: ${reason}`, disabled: true })
 const NOTHING_SELECTED = grey('Es ist keine Mail markiert.')
-const OTHER_ACCOUNT = grey('Der Zielordner liegt in einem anderen Konto.')
 const SEVERAL_ACCOUNTS = grey('Die markierten Mails liegen in mehreren Konten.')
-const FOLDER_MISSING = grey('Den Zielordner gibt es nicht mehr.')
 const ALREADY_THERE = grey('Die Mails liegen schon im Zielordner.')
 const MOVING = grey('Es werden gerade Mails verschoben.')
 

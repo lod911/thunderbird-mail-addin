@@ -168,10 +168,12 @@ const refreshMailActions = () =>
   loadStoredMailActions()
     .then(setMailActionButtons)
     .catch(report('Quick Actions konnten nicht in die Symbolleiste gesetzt werden'))
+const recheckMailActions = () =>
+  recheckMailActionButtons().catch(
+    report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'),
+  )
 onStoredMailActionsChanged(() => {
-  refreshMailActions()
-    .then(recheckMailActionButtons)
-    .catch(report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'))
+  refreshMailActions().then(recheckMailActions)
 })
 refreshMailActions()
 const mailActionFollower = new MailActionFollower({
@@ -187,10 +189,6 @@ const mailActionOps = {
   findTarget: findTargetFolder,
   refusalText,
 }
-const recheckMailActions = () =>
-  recheckMailActionButtons().catch(
-    report('Knöpfe der Quick Actions konnten nicht nachgeführt werden'),
-  )
 onFolderChanged((from, to) =>
   mailActionFollower.folderChanged(from, to).catch((error: unknown) => {
     report('Zielordner einer Quick Action konnte nicht nachgeführt werden')(error)

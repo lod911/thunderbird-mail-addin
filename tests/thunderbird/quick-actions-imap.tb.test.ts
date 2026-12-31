@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { type ImapServer, startImapServer } from './imap-server'
 import { MailClient } from './mail-client'
-import { ACTION_ID, MailList, mailsOf, sourceOf, unread } from './mail-list'
+import { ACTION, ACTION_ID, MailList, mailsOf, sourceOf, unread } from './mail-list'
 import { type RunningThunderbird, startThunderbird } from './thunderbird'
 
 const POLL = { timeout: 20_000 }
@@ -38,9 +38,7 @@ afterAll(async () => {
 })
 
 const offer = (folderPath: string) =>
-  list.offer([
-    { id: ACTION_ID, name: 'Archiv', color: '#1a7f37', accountId: list.account, folderPath },
-  ])
+  list.offer([{ ...ACTION, accountId: list.account, folderPath }])
 
 /** Startet den Server für die Tests eines Blocks und richtet das Konto darauf ein. */
 function useServer(capabilities: string[]) {
@@ -240,11 +238,9 @@ describe('Quick Action auf einem IMAP-Server', () => {
     await list.select(['Z1'], 1)
     for (const windowIndex of [0, 1]) await list.untilFree(windowIndex)
 
-    await list.run(
-      `for (const win of mainWindows()) win.document.querySelector(
-        '#unifiedToolbarContent li[item-id="' + PREFIX + arguments[0] + '"] button').click();`,
-      [ACTION_ID],
-    )
+    await list.run('for (const win of mainWindows()) drawnButton(win, arguments[0]).click();', [
+      ACTION_ID,
+    ])
 
     await server.expectOnServer('Zwei', unread('Z2', 'Z3'), ['Z1'])
     await server.expectToStay('Zwei', unread('Z2', 'Z3'), ['Z1'])

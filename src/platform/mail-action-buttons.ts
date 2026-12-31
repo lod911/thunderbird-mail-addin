@@ -1,9 +1,9 @@
 import type { MailSelection, MailSource } from '../core/mail-actions/block-reason'
+import type { FolderPlace } from '../core/mail-actions/follow-folder'
 import { type MailAction, parseMailActions } from '../core/mail-actions/mail-actions'
 
 /** Zielordner, in den das Experiment die Mails verschiebt, oder der Text, warum es nichts tut */
-export type MailActionAnswer =
-  { target: Pick<MailAction, 'accountId' | 'folderPath'> } | { refusal: string }
+export type MailActionAnswer = { target: FolderPlace } | { refusal: string }
 
 /** Je Quick Action der Text, warum sie nichts tun darf, oder `null`, wenn sie frei ist */
 export type MailActionRefusals = Record<string, string | null>
