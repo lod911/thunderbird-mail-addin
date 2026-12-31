@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.4.0",
+    "date": "2026-12-31",
+    "changes": [
+      "Quick Actions lassen sich in den Einstellungen kopieren, auch in ein anderes Konto. Name und Farbe sind übernommen; gibt es den Zielordner auch dort, ist er schon gewählt. Den Knopf der Kopie setzt du wie gewohnt über «Anpassen…» in die Symbolleiste.",
+      "Geändert: Im Befehlsmenü ist beim Tippen der oberste Befehl gewählt, der sich ausführen lässt, und Enter führt ihn aus. Bei leerem Suchfeld ist weiterhin nichts gewählt.",
+      "Behoben: Der Dialog einer Quick Action lässt sich am Titel verschieben. Bisher bewegten sich stattdessen die Einstellungen dahinter."
+    ]
+  },
+  {
     "version": "2.3.0",
     "date": "2026-12-31",
     "changes": [

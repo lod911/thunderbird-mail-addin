@@ -13,7 +13,7 @@ Der Linus-Editor ist ein eigenes Fenster zum Schreiben, Antworten und Weiterleit
 - **Kopfbereich** mit Absender, Empfängern, Betreff und Anhängen direkt im Editor
 - **Im Text suchen** mit Ctrl+F, im eigenen Text und in der Original-Mail
 - **Automatische Formatierung** beim Tippen: «1. » und «- » beginnen eine Liste, «->» wird zum Pfeil
-- **Quick Actions**: eigene Knöpfe für die oberste Symbolleiste, die die markierten Mails als gelesen markieren und in einen festen Ordner desselben Kontos verschieben. Anlegen in den Einstellungen, danach über «Anpassen…» in die Leiste setzen
+- **Quick Actions**: eigene Knöpfe für die oberste Symbolleiste, die die markierten Mails als gelesen markieren und in einen festen Ordner desselben Kontos verschieben. Anlegen oder kopieren (auch in ein anderes Konto) in den Einstellungen, danach über «Anpassen…» in die Leiste setzen
 - Zwei Arbeitsweisen: «Nur Editor» oder «Editor und Thunderbird-Fenster»
 
 ## Voraussetzungen
